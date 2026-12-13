@@ -15,7 +15,6 @@
   "Clear history": "Effacer l’historique",
   "Click to view original avatar": "Clique pour voir l’avatar d’origine",
   "Color": "Couleur",
-  "Connect with": "Se connecter avec",
   "Connect your 42 account to customize your profile pictures.": "Connecte ton compte 42 pour personnaliser tes images de profil.",
   "Copied": "Copié",
   "Copy this {name} handle": "Copier ce pseudo {name}",
@@ -49,10 +48,8 @@
   "None": "Aucun",
   "Not saved": "Non enregistré",
   "Of {total}": "Sur {total}",
-  "On {total}": "Sur {total}",
   "Order & visibility": "Ordre et visibilité",
   "Reading {name}…": "Lecture de {name}…",
-  "Reconnect": "Se reconnecter",
   "Remove friend": "Retirer de mes amis",
   "Reset": "Réinitialiser",
   "Reset visuals?": "Réinitialiser les visuels ?",
@@ -124,7 +121,7 @@
   "Your coalition": "Ta coalition",
   "Correction points": "Points de correction",
   "{delta} in {days} days": "{delta} en {days} jours",
-  "Correction points over {days} days: from {from} to {to}, lowest {lo}, highest {hi}": "Points de correction sur {days} jours : de {from} à {to}, au plus bas {lo}, au plus haut {hi}",
+  "Correction points over {days} days: from {from} to {to}, lowest {lo}, highest {hi}": "Points de correction sur {days} jours : de {from} à {to}, au plus bas {lo}, au plus haut {hi}",
   "Low {n}": "Min. {n}",
   "High {n}": "Max. {n}"
 }

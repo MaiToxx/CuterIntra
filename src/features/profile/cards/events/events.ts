@@ -80,8 +80,10 @@ let eventKeywordsCache: Record<string, string[]> | null = null;
 
 async function getKeywords(): Promise<Record<string, string[]>> {
   if (eventKeywordsCache) return eventKeywordsCache;
-  eventKeywordsCache = await loadEventTypeKeywords();
-  return eventKeywordsCache;
+  const keywords = await loadEventTypeKeywords();
+  // an empty map is a failed read: asked again on the next pass
+  if (Object.keys(keywords).length) eventKeywordsCache = keywords;
+  return keywords;
 }
 
 export async function updateEventFilters() {

@@ -106,6 +106,7 @@ export function renderSortControl(
               ? `background-color:${primaryColor};border-color:${primaryColor};color:${primaryContent};`
               : ""}"
             data-tip="${sortTip(m, current === m, dir)}"
+            aria-label="${sortTip(m, current === m, dir)}"
             @click="${() =>
               onChange(
                 m,

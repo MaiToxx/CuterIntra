@@ -4,6 +4,27 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+## [1.25.1] - 2026-12-14
+
+### Fixes 🐛
+
+- Logtime: *Load older months* stays available after a request that failed, instead of vanishing until the page is reloaded. The card can be reached and pressed from the keyboard.
+- Calendar: a TIG added on a dashboard left open reaches the logtime calendar and the calendar link even when the events can no longer be read again.
+- Requests to the Intra and to the worker that never answer are given up after 15 seconds (events, marks, achievements, freeze, announcement, About, cluster map) instead of blocking their feature for the page.
+- Profile: the transcript no longer holds the other cards back when the worker is slow; a mark without team data no longer stops the Marks list; the Pegasus/Phoenix badge is wired again when the Intra redraws it; event filter keywords are read again after a failed read.
+- Dashboard: the card layout is recomputed once per frame while the window is resized, not once per event.
+- Settings: the *Page background image* field can be left empty, as its description says, and shows its own example.
+
+### Wording ✏️
+
+- Extras cards that need the cloud account say so. The friends widget and the profile editor say *Sign in with 42* / *Sign in again* like the rest of the extension. *Show chair markers* has one name in the settings and on the map; the shortcut editor says *Add shortcut*.
+- French: "tableau de bord" and "appli de calendrier" everywhere, "importer" for images, non-breaking spaces before colons and inside quotation marks.
+- Icon-only buttons (logtime views, friends sort, transcript and profile editor close) have an accessible name.
+
+### Internals 🔧
+
+- `content.js` is 11.6 KB smaller: the colour table ships in a compact form rebuilt at load (`scripts/compact-themes.ts`), and catalog entries whose French equals the English are left out.
+
 ## [1.25.0] - 2026-12-13
 
 ### Features 🎉
@@ -1445,7 +1466,8 @@ Below: upstream [Better Intra](https://github.com/nicopasla/better-intra) by nic
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.0...HEAD
+[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.1...HEAD
+[1.25.1]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.0...v1.25.1
 [1.25.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.22.2...v1.23.0

@@ -50,7 +50,7 @@ export async function cloudCredentials(): Promise<WorkerCredentials | null> {
  * workerFetch) and the 404 the worker answers once the record is gone (Wipe
  * from another device): the token pair is kept, since a KV read right after
  * a sign-in can transiently miss the record too, but the popup, the hub and
- * the friends widget must offer "Reconnect" rather than call it "Offline".
+ * the friends widget must offer "Sign in again" rather than call it "Offline".
  */
 async function privateFailure(res: WorkerResult): Promise<CloudFailure> {
   if (res.status === 404) await markAuthFailed();

@@ -285,7 +285,8 @@ function openPopover(fromKeyboard: boolean) {
 }
 
 export async function colorTrackerBadge(): Promise<void> {
-  if (_badgeEl) return;
+  // React can replace the badge: a detached one is wired again
+  if (_badgeEl?.isConnected) return;
 
   const found = findTrackerBadgeEl();
   if (!found) return;

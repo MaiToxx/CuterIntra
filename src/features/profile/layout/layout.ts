@@ -180,7 +180,16 @@ export async function initLayoutManager() {
   layoutInitialised = true;
 
   void optimizeLayout();
-  window.addEventListener("resize", () => void optimizeLayout());
+  // one pass per frame while the window is dragged, not one per event
+  let resizeQueued = false;
+  window.addEventListener("resize", () => {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => {
+      resizeQueued = false;
+      void optimizeLayout();
+    });
+  });
 
   let isUpdating = false;
   let observer: MutationObserver | null = null;

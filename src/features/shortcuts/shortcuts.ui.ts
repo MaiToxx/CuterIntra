@@ -244,8 +244,8 @@ export function renderShortcutsSettings(
           ?disabled="${isFull}"
         >
           ${isFull
-            ? t("Limit Reached")
-            : t("Add Link ({count}/{max})", { count: links.length, max: maxLinks })}
+            ? t("Limit reached")
+            : t("Add shortcut ({count}/{max})", { count: links.length, max: maxLinks })}
         </button>
       </div>
 

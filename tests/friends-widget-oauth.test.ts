@@ -59,7 +59,7 @@ describe("friends widget, oauth mode", () => {
   it("signed out: offers Connect and asks the worker nothing", async () => {
     const root = await mount();
     fab(root).click();
-    expect(text(root)).toContain("Connect with");
+    expect(text(root)).toContain("Sign in with");
     expect(root.querySelector('button[aria-label="Add friend"]')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });

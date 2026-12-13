@@ -112,6 +112,7 @@ async function openTranscriptDialog(
             <button
               type="button"
               class="btn btn-circle btn-ghost btn-sm"
+              aria-label="${t("Close")}"
               @click=${close}
             >
               ✕

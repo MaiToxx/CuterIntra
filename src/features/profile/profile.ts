@@ -265,12 +265,13 @@ export async function initProfile() {
           initMilestones(),
           initBadges(),
           applyTitleBadgeWrap(),
-          initTranscript(),
           initPace(),
         ]);
         // Fire-and-forget: features with >2s timeouts or slow network fetches
         marksInBackground();
         achievementsInBackground();
+        // its campus file can take 10 s on a cold cache with the worker down
+        void Promise.resolve(initTranscript()).catch((e) => console.warn("Cuter Intra: transcript", e));
         // Fire-and-forget, but never unhandled: with the worker unreachable
         // (offline, or down) the friends widget's campus lookup rejects.
         void initFreezeCard().catch((e) => console.warn("Cuter Intra: freeze card", e));

@@ -40,9 +40,12 @@ export function fetchOwnEvents(): Promise<CalendarEvent[] | null> {
     return Promise.resolve(last.events);
   }
   if (inFlight) return inFlight;
-  const request = readEvents();
+  const read = readEvents();
+  // A failed refresh keeps the page's last good list: a TIG added on a
+  // dashboard left open still reaches the calendar and the feed.
+  const request = read.then((events) => events ?? last?.events ?? null);
   inFlight = request;
-  void request.then((events) => {
+  void read.then((events) => {
     if (inFlight === request) inFlight = null;
     // A failure is not kept: the next caller tries again.
     if (events) last = { at: Date.now(), events };
@@ -56,7 +59,10 @@ async function readEvents(): Promise<CalendarEvent[] | null> {
     // expired JWT, and the 401 would read as "events unknown" for the visit.
     const token = await waitForIntrapyToken(EVENTS_TOKEN_WAIT_MS);
     if (!token) return null;
-    const res = await fetch(EVENTS_URL, { headers: { Authorization: token } });
+    const res = await fetch(EVENTS_URL, {
+      headers: { Authorization: token },
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!res.ok) return null;
     const data: unknown = await res.json();
     if (!data || typeof data !== "object") return null;

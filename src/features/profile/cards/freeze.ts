@@ -21,7 +21,7 @@ async function fetchCursusData(login: string, token: string): Promise<any[]> {
   try {
     const res = await fetch(
       `https://intrapy.intra.42.fr/api/v1/users/${login}/cursus`,
-      { headers: { Authorization: token } },
+      { headers: { Authorization: token }, signal: AbortSignal.timeout(15_000) },
     );
     if (!res.ok) {
       console.warn("fetchCursusData: non-ok response", res.status);

@@ -408,7 +408,7 @@ function renderPanel(el: Element | undefined) {
 
     const uuid = crypto.randomUUID();
     // workerFetch, not a bare fetch: a 401 flags CLOUD_AUTH_FAILED (the
-    // hub's "Reconnect"), and every failure used to read "Could not reach
+    // hub's "Sign in again"), and every failure used to read "Could not reach
     // the server", an expired session and a rate limit included.
     generating++;
     const res = await workerFetch("/api/v1/private/calendar/token", {

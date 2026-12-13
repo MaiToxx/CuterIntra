@@ -171,6 +171,7 @@ async function fetchMarks(
   try {
     const res = await fetch(url, {
       headers: { Authorization: token },
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
       return null;
@@ -240,7 +241,7 @@ export function createProjectLink(project: MarkedProject): HTMLAnchorElement {
   link.rel = "noreferrer";
   link.className = "text-legacy-main hover:underline text-xs";
   link.textContent =
-    project.teams.length > 1
+    (project.teams?.length ?? 0) > 1
       ? `${project.project_name} #${project.occurrence}`
       : project.project_name;
   return link;

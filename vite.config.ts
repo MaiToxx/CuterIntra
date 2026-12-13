@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import { collapseLitTemplatesPlugin } from "./scripts/collapse-lit-templates.ts";
+import { compactThemesPlugin } from "./scripts/compact-themes.ts";
 import { frCatalogPlugin } from "./scripts/i18n-catalog.ts";
 import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
@@ -311,6 +312,7 @@ export default defineConfig({
   plugins: [
     collapseLitTemplatesPlugin(),
     frCatalogPlugin(),
+    compactThemesPlugin(),
     tailwindcss(),
     splitDaisyThemesPlugin(),
     {

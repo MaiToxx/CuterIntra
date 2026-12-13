@@ -183,6 +183,7 @@ export async function scrapeCampusSVGUrls(
     const res = await fetch(url, {
       headers: { Accept: "text/html" },
       credentials: "include",
+      signal: AbortSignal.timeout(15_000),
     });
     if (res.ok) {
       const html = await res.text();

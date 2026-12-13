@@ -316,8 +316,7 @@ export function renderUrl(
       >
       <input
         type="url"
-        required
-        placeholder="https://beemovie.com/beemovie.gif"
+        placeholder="${placeholderOf(def)}"
         .value="${String(value)}"
         data-setting-key="${def.key}"
         aria-labelledby="${settingIds(def).label}"

@@ -97,7 +97,7 @@ async function getWorkerState(
   slug: string,
   client: CloudClient,
 ): Promise<WorkerStateEntry | null> {
-  // workerFetch: a 401 flags CLOUD_AUTH_FAILED (the hub's "Reconnect")
+  // workerFetch: a 401 flags CLOUD_AUTH_FAILED (the hub's "Sign in again")
   // instead of failing without a word, and a hung worker times out.
   const res = await workerFetch(
     `/api/v1/private/subjects/state?slugs=${encodeURIComponent(slug)}`,

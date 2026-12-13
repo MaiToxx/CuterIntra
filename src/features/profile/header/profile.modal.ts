@@ -142,6 +142,7 @@ function renderPanelContent(
         <button
           class="btn btn-circle btn-ghost btn-sm"
           id="profile-close-btn"
+          aria-label="${t("Close")}"
           ?disabled="${ui.saving}"
         >
           ✕
@@ -165,7 +166,7 @@ function renderPanelContent(
                 @click="${onConnect}"
               >
                 <span class="font-bold tracking-wide"
-                  >${needsReconnect ? t("Reconnect") : t("Connect with")}</span
+                  >${needsReconnect ? t("Sign in again") : t("Sign in with")}</span
                 >
                 <span
                   class="size-8 flex items-center justify-center [&_polygon]:fill-current"

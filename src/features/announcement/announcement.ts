@@ -235,7 +235,9 @@ export async function initAnnouncementBanner(): Promise<void> {
       return;
     }
 
-    const res = await fetch(`${WORKER_URL}/api/v1/public/announcement`);
+    const res = await fetch(`${WORKER_URL}/api/v1/public/announcement`, {
+      signal: AbortSignal.timeout(15_000),
+    });
     if (!res.ok) return;
     const data = (await res.json()) as Announcement;
     await setCached(data);

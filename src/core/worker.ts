@@ -34,7 +34,7 @@ export const AUTH_MODE: "oauth" | "intra" =
 // own timeout, minutes, and the spinner with it), the hashed `login` query and
 // the Bearer header, the body parsing (the worker answers a crash with a JSON
 // {error, message} 500) and the 401 -> CLOUD_AUTH_FAILED mapping that makes
-// the popup, the hub and the friends widget offer "Reconnect".
+// the popup, the hub and the friends widget offer "Sign in again".
 
 /** Above the worker's KV latency by an order of magnitude; below Firefox's popup patience. */
 export const WORKER_TIMEOUT_MS = 10_000;
@@ -132,7 +132,7 @@ export function workerErrorText(res: Pick<WorkerResult, "error">): string | null
   return null;
 }
 
-/** What a 401 from the worker means: the session is gone, offer "Reconnect". */
+/** What a 401 from the worker means: the session is gone, offer "Sign in again". */
 export async function markAuthFailed(): Promise<void> {
   await chrome.storage.local.set({ CLOUD_AUTH_FAILED: true });
 }

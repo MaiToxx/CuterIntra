@@ -30,7 +30,7 @@ export const EXTRAS_SETTINGS: readonly HubSettingDef[] = [
           label: "Share with the community",
           value: "SUBJECT_TRACKER_SEND_DATA",
           requiresCloud: true,
-          desc: "Send subject links so everyone sees when subjects are updated - and you benefit from updates others have spotted.",
+          desc: "Send subject links so everyone sees when subjects are updated - and you benefit from updates others have spotted. Needs the cloud account.",
         },
       },
       {
@@ -65,7 +65,7 @@ export const EXTRAS_SETTINGS: readonly HubSettingDef[] = [
         value: "PROFILE_SHOW_BLACKHOLE",
         color: "error",
         big: true,
-        desc: "Shows the days left before your blackhole under the Pace ring of your dashboard, which the Intra no longer shows to students on the Pace system.",
+        desc: "Shows the days left before your blackhole under the Pace ring of your dashboard, which the Intra no longer shows to students on the Pace system. Needs the cloud account.",
         requiresCloud: true,
       },
       {
@@ -73,7 +73,7 @@ export const EXTRAS_SETTINGS: readonly HubSettingDef[] = [
         value: "PROFILE_SHOW_EVENT_ATTENDEES",
         color: "secondary",
         big: true,
-        desc: "Adds a link to each event of your Agenda, and a list on the page of an event, showing who is registered, your friends first.",
+        desc: "Adds a link to each event of your Agenda, and a list on the page of an event, showing who is registered, your friends first. Needs the cloud account.",
         requiresCloud: true,
       },
       {

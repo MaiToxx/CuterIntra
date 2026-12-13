@@ -49,7 +49,7 @@ async function fetchAchievements(
   try {
     const res = await fetch(
       `https://intrapy.intra.42.fr/api/v1/users/${login}/achievements`,
-      { headers: { Authorization: token } },
+      { headers: { Authorization: token }, signal: AbortSignal.timeout(15_000) },
     );
     if (!res.ok) return null;
     const data = (await res.json()) as Achievement[];

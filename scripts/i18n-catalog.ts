@@ -79,12 +79,15 @@ export function stringsIn(code: string): Set<string> {
   return found;
 }
 
-/** The catalog entries whose English text appears in `code`. */
+/**
+ * The catalog entries whose English text appears in `code`. An entry whose
+ * French is the English text is left out: french() falls back to the key.
+ */
 export function subsetFor(code: string, catalog: Record<string, string>): Record<string, string> {
   const strings = stringsIn(code);
   const out: Record<string, string> = {};
   for (const [english, french] of Object.entries(catalog)) {
-    if (strings.has(english)) out[english] = french;
+    if (french !== english && strings.has(english)) out[english] = french;
   }
   return out;
 }

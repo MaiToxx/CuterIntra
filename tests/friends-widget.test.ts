@@ -204,7 +204,7 @@ describe("without a Cuter Intra sign-in", () => {
     expect(rowLogins(root)).toEqual(["alice", "bob"]);
     fab(root).click();
     await settled(root);
-    expect(text(root)).not.toContain("Connect with");
+    expect(text(root)).not.toContain("Sign in with");
     await typeLogin(root, "carol");
     await vi.waitFor(() => expect(rowLogins(root)).toContain("carol"), { timeout: 8_000 });
     expect(await storedList()).toEqual(["alice", "bob", "carol"]);

@@ -63,7 +63,7 @@ function applyDaysView(
   } else {
     titleEl.textContent = t("Elapsed time");
     countText.textContent = tp(elapsed, "{n} day", "{n} days");
-    totalText.textContent = t("On {total}", { total });
+    totalText.textContent = t("Of {total}", { total });
     path?.setAttribute(
       "stroke-dashoffset",
       String(circumference * (1 - elapsed / total)),

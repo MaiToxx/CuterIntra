@@ -126,7 +126,7 @@ export function renderFriendsList(state: WidgetState, sorted: FriendData[]) {
         style="height:3rem; min-width:15rem; font-size:1rem;"
         @click="${state.onConnect}"
       >
-        <span class="font-bold tracking-wide">${t("Connect with")}</span>
+        <span class="font-bold tracking-wide">${t("Sign in with")}</span>
         <span
           class="size-8 flex items-center justify-center [&_polygon]:fill-current"
         >
@@ -148,7 +148,7 @@ export function renderFriendsList(state: WidgetState, sorted: FriendData[]) {
         class="btn btn-primary btn-sm font-bold mt-2"
         @click="${state.onConnect}"
       >
-        ${t("Reconnect")}
+        ${t("Sign in again")}
       </button>
     </div>`;
   }

@@ -144,8 +144,7 @@ async function fetchHistoricalLogtime(
         return;
       }
     } catch {}
-
-    historyCache.set(login, {});
+    // A failed read is not kept: the card offers the older months again.
   })();
 
   fetchPromiseMap.set(login, promise);
@@ -402,8 +401,11 @@ function makeLoadOlderHandler(
     renderLogtime(stats);
 
     await fetchHistoricalLogtime(login, before);
-    loadMoreLogin = null;
-    loadMoreBefore = undefined;
+    // still armed after a failed read, so the card can be clicked again
+    if (historyCache.has(login)) {
+      loadMoreLogin = null;
+      loadMoreBefore = undefined;
+    }
     loadMoreLoading = false;
 
     const merged = mergeHistoryWithHook(stats, login);

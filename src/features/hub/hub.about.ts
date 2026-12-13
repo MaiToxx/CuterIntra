@@ -84,7 +84,7 @@ type Stats = {
 };
 
 const getCommunityStats = lazy(() =>
-  fetch(`${WORKER_URL}/api/v1/public/stats`)
+  fetch(`${WORKER_URL}/api/v1/public/stats`, { signal: AbortSignal.timeout(15_000) })
     .then((r) => r.json())
     .then((d) => d as Stats)
     .catch(() => null),

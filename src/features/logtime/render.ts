@@ -342,8 +342,17 @@ export function renderCarouselView(
 }
 
 export function renderLoadMoreCard(onClick: () => void, loading = false) {
+  // a div for its look, so the keyboard is wired by hand
+  const onKey = (e: KeyboardEvent) => {
+    if (loading || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    onClick();
+  };
   return html`<div
     class="month-card"
+    role="button"
+    tabindex="0"
+    @keydown=${onKey}
     style="cursor: ${loading
       ? "default"
       : "pointer"}; opacity: ${PAST_MONTHS_OPACITY}; display: flex; align-items: center; justify-content: center; min-height: 200px;"
@@ -429,6 +438,8 @@ export function renderHeaderContent(
                   ? `background-color:${primaryColor};border-color:${primaryColor};color:${primaryContent};`
                   : "background-color:transparent;border-color:color-mix(in oklab, var(--color-base-content) 20%, transparent);color:var(--color-base-content);"}"
                 data-tip="${t(v.label)}"
+                aria-label="${t(v.label)}"
+                aria-pressed="${calendarView === v.id}"
                 @click="${() => onViewChange(v.id)}"
               >
                 ${unsafeHTML(

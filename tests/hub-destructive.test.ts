@@ -216,7 +216,7 @@ describe("the shortcut editor", () => {
     typeInto(field(rows(panel)[1], "data-shortcuts-name"), "Half");
     // the debounced save keeps complete rows only
     await vi.waitFor(async () => expect(await storedLinks()).toEqual([LINKS[0]]), { timeout: 3000 });
-    const add = [...panel.querySelectorAll("button")].find((b) => /Add Link/.test(b.textContent ?? ""))!;
+    const add = [...panel.querySelectorAll("button")].find((b) => /Add shortcut/.test(b.textContent ?? ""))!;
     add.click();
     await vi.waitFor(() => expect(rows(panel)).toHaveLength(3));
     expect(field(rows(panel)[1], "data-shortcuts-name").value).toBe("Half");

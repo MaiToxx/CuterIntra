@@ -1,6 +1,6 @@
 {
   "42h00 this month. The answer to everything ✨": "42h00 ce mois-ci. La réponse à tout ✨",
-  "Add Link ({count}/{max})": "Ajouter un lien ({count}/{max})",
+  "Add shortcut ({count}/{max})": "Ajouter un raccourci ({count}/{max})",
   "Agenda": "Agenda",
   "Applied \"{name}\".": "Préréglage « {name} » appliqué.",
   "Apply this preset": "Appliquer ce préréglage",
@@ -41,7 +41,7 @@
   "Glow on {card}": "Lueur sur {card}",
   "It's roulette day. May the odds be ever in your favour 🎰": "C’est le jour de la roulette. Puisse le sort t’être favorable 🎰",
   "Last achievements": "Derniers succès",
-  "Limit Reached": "Limite atteinte",
+  "Limit reached": "Limite atteinte",
   "Login not started from Cuter Intra": "Connexion non lancée depuis Cuter Intra",
   "Logtime": "Logtime",
   "Maxwell 🐈‍⬛ (click him to spin faster, type his name again for more)": "Maxwell 🐈‍⬛ (clique dessus pour qu’il tourne plus vite, retape son nom pour en voir plus)",

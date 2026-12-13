@@ -29,7 +29,7 @@ export const PROFILE_SETTINGS: readonly HubSettingDef[] = [
     feature: "profile",
     key: "PROFILE_THEME_PRESET",
     label: "Theme",
-    desc: "Colours of the whole intranet: backgrounds, cards, text and accent. Visitors of your profile see it too, unless you turn off \"Publish my look\" (Customize tab).",
+    desc: "Colours of the whole intranet: backgrounds, cards, text and accent. Visitors of your profile see it too, unless you turn off \"Publish my look on my profile\" (Customize tab).",
     kind: "theme-preset",
     fullWidth: true,
     defaultValue: CONFIG_DEFAULT.PROFILE_THEME_PRESET,

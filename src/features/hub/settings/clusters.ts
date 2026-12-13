@@ -10,8 +10,8 @@ export const CLUSTERS_SETTINGS: readonly HubSettingDef[] = [
   {
     feature: "clusters",
     key: "CLUSTERS_SHOW_MARKERS",
-    label: "Show markers",
-    desc: "Shows the direction markers on the cluster screen.",
+    label: "Show chair markers",
+    desc: "Shows the chair markers on the cluster map.",
     kind: "toggle",
     // only Belgium's campus file declares chair positions; elsewhere the
     // switch changed nothing and read as broken
