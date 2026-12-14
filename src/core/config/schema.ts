@@ -79,8 +79,6 @@ export interface BetterIntraConfig {
   PROFILE_SHOW_ROULETTE: boolean;
   PROFILE_SHOW_ROULETTE_HISTORY: boolean;
   PROFILE_SHOW_CAMPUS: boolean;
-  /** Your blackhole date under the Pace ring of your dashboard (signed in). */
-  PROFILE_SHOW_BLACKHOLE: boolean;
   PROFILE_DEADLINE_CARD: boolean;
   PROFILE_DEADLINE_COUNTDOWN: boolean;
   PROFILE_SHOW_EVENT_ATTENDEES: boolean;

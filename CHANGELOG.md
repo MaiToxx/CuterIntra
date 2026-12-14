@@ -4,6 +4,12 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+## [1.26.1] - 2026-12-14
+
+### Removed 🗑️
+
+- The blackhole line under the Pace ring (1.25.0) and its *Blackhole date* switch. It showed the `blackholed_at` of the 42 API, which is not the date that counts for a student on the Pace system: 94 days where a tutor read 76, with a milestone deadline 29 days away. The worker's `/api/v1/private/blackhole` route is no longer called. The Intra's own deadline stays readable in large type with *Deadline instead of Pace*.
+
 ## [1.26.0] - 2026-12-14
 
 Features and fixes taken from [Better Intra](https://github.com/nicopasla/better-intra) 1.8.7 to 1.12.1, the project this one was forked from, each rebuilt on this fork's code.
@@ -1500,7 +1506,8 @@ Below: upstream [Better Intra](https://github.com/nicopasla/better-intra) by nic
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.0...HEAD
+[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.1...HEAD
+[1.26.1]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.0...v1.26.1
 [1.26.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.2...v1.26.0
 [1.25.2]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.1...v1.25.2
 [1.25.1]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.0...v1.25.1

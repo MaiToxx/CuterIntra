@@ -102,18 +102,6 @@ describe("initDeadlineCard", () => {
     expect(card.querySelector<HTMLElement>(".ft-dl-date")!.title).toMatch(/days left/);
   });
 
-  it("takes in a blackhole line that was drawn under the ring first", async () => {
-    await chrome.storage.local.set({ PROFILE_DEADLINE_CARD: true });
-    resetConfigCache();
-    widget("Milestone deadline", "24/12/2099");
-    const line = document.createElement("p");
-    line.id = "ft-blackhole";
-    document.getElementById("ring")!.append(line);
-    await initDeadlineCard();
-    await settle();
-    expect(line.parentElement!.id).toBe(DEADLINE_ID);
-  });
-
   it("stays out of every page but the dashboard and a profile", async () => {
     await chrome.storage.local.set({ PROFILE_DEADLINE_CARD: true });
     resetConfigCache();

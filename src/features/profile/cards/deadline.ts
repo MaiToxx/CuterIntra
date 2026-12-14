@@ -107,9 +107,6 @@ function draw(countdown: boolean): boolean {
   date.title = left;
   card.append(line("ft-dl-title", title), date);
   if (countdown) card.append(line("ft-dl-left", left));
-  // our own blackhole line, when it was drawn under the ring first
-  const blackhole = document.getElementById("ft-blackhole");
-  if (blackhole) card.append(blackhole);
 
   const host = document.createElement("div");
   host.id = HOST_ID;

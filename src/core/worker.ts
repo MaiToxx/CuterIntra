@@ -228,8 +228,6 @@ export interface WorkerFeatures {
   coalitions?: boolean;
   /** Who is registered to an event (the Agenda's "Who's going"). */
   eventAttendees?: boolean;
-  /** Your blackhole date (the line under the dashboard's Pace ring). */
-  blackhole?: boolean;
 }
 
 let workerFeatures: Promise<WorkerFeatures> | null = null;

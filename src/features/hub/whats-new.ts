@@ -34,14 +34,12 @@ export const WHATS_NEW: readonly { release: string; notes: () => string[] }[] = 
       t("Project page helpers (Extras tab, experimental): a readable moulinette output and your evaluators at a glance."),
       t("Settings sync: Compare shows what differs between this browser and the cloud, and Undo last pull is in the Advanced tab."),
       t("Your calendar link now carries each event's description."),
+      t("The blackhole line under the Pace ring is gone: the date the 42 API gives is not the one that counts."),
     ],
   },
   {
     release: "1.25",
     notes: () => [
-      t(
-        "Blackhole date: the days left before your blackhole show under the Pace ring of your dashboard, signed in to Cuter Intra (Extras tab).",
-      ),
       t(
         "A + TIG button in the header of your logtime calendar opens the form that adds a TIG.",
       ),

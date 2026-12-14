@@ -2,12 +2,12 @@
   "What's new": "Quoi de neuf",
   "All releases": "Toutes les versions",
   "Got it": "Compris",
-  "Blackhole date: the days left before your blackhole show under the Pace ring of your dashboard, signed in to Cuter Intra (Extras tab).": "Date de blackhole : les jours restants avant ton blackhole s’affichent sous l’anneau du Pace de ton tableau de bord, une fois connecté à Cuter Intra (onglet Extras).",
   "A + TIG button in the header of your logtime calendar opens the form that adds a TIG.": "Un bouton + TIG dans l’en-tête de ton calendrier de logtime ouvre le formulaire qui ajoute une TIG.",
   "Logtime: a weekend off no longer breaks your streak. Click the streak badge for your records.": "Logtime : un week-end sans logtime ne casse plus ta série. Clique sur le badge de série pour voir tes records.",
   "Friends can be sorted by last connection, and the cluster map's Active list filtered by seats, Wi-Fi or friends.": "Les amis se trient par dernière connexion, et la liste Actifs de la carte des clusters se filtre par postes, Wi-Fi ou amis.",
   "Deadline instead of Pace (Profile tab): the Intra's deadline in large type, on any profile, without an account.": "Date limite à la place du Pace (onglet Profil) : la date limite de l’Intra en grand, sur tous les profils, sans compte.",
   "Project page helpers (Extras tab, experimental): a readable moulinette output and your evaluators at a glance.": "Aides des pages de projet (onglet Extras, expérimental) : une sortie de moulinette lisible et tes évaluateurs d’un coup d’œil.",
   "Settings sync: Compare shows what differs between this browser and the cloud, and Undo last pull is in the Advanced tab.": "Synchronisation des réglages : Comparer montre ce qui diffère entre ce navigateur et le cloud, et Annuler la dernière récupération se trouve dans l’onglet Avancé.",
-  "Your calendar link now carries each event's description.": "Ton lien de calendrier contient maintenant la description de chaque événement."
+  "Your calendar link now carries each event's description.": "Ton lien de calendrier contient maintenant la description de chaque événement.",
+  "The blackhole line under the Pace ring is gone: the date the 42 API gives is not the one that counts.": "La ligne de blackhole sous l’anneau du Pace est retirée : la date donnée par l’API de 42 n’est pas celle qui fait foi."
 }

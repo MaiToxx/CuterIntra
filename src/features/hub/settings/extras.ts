@@ -61,14 +61,6 @@ export const EXTRAS_SETTINGS: readonly HubSettingDef[] = [
         desc: "Adds a card to your dashboard with your next exam and, when signed in, your coalition standings and correction points over time.",
       },
       {
-        label: "Blackhole date",
-        value: "PROFILE_SHOW_BLACKHOLE",
-        color: "error",
-        big: true,
-        desc: "Shows the days left before your blackhole under the Pace ring of your dashboard, which the Intra no longer shows to students on the Pace system. Needs the cloud account.",
-        requiresCloud: true,
-      },
-      {
         label: "Who's going",
         value: "PROFILE_SHOW_EVENT_ATTENDEES",
         color: "secondary",
