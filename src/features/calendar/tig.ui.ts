@@ -9,6 +9,7 @@
 import { html, nothing, render } from "lit-html";
 import { getConfig } from "../../core/config.ts";
 import { intlLocale, t } from "../../core/i18n/i18n.ts";
+import { CARD_TITLE_SELECTOR, findDashboardCard } from "../../core/intra/selectors.ts";
 import { sharedStylesLink } from "../../core/styles/shared-styles.ts";
 import { getEffectiveTheme } from "../../core/theme/theme-manager.ts";
 import { maybeSyncCalendar } from "./calendar-sync.ts";
@@ -167,9 +168,15 @@ export async function openTigDialog(): Promise<void> {
   dialog.addEventListener("close", () => dialog.remove());
 }
 
-/** The Agenda's header: the parent of its link to the events page. */
+/**
+ * The Agenda's header: the parent of its link to the events page, where the
+ * event filter sits too (events.ts). Without that link, the line of the
+ * card's own title: the card is then found by its title, like every other.
+ */
 const agendaHeader = (): HTMLElement | null =>
-  document.querySelector('a[href*="/events"]')?.parentElement ?? null;
+  document.querySelector('a[href*="/events"]')?.parentElement ??
+  findDashboardCard("AGENDA", { prefix: true })?.querySelector(CARD_TITLE_SELECTOR)?.parentElement ??
+  null;
 
 function linkButton(): HTMLButtonElement {
   const button = document.createElement("button");

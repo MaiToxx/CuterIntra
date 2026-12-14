@@ -4,6 +4,17 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+## [1.25.2] - 2026-12-14
+
+### Features 🎉
+
+- TIG reminders: a **+ TIG** button in the header of your own logtime calendar opens the form that adds one. The *Add a TIG* link of the Agenda stays, and is now also found when the Agenda has no link to the events page.
+
+### Internals 🔧
+
+- The Pace bars, the pending evaluations card and the dashboard layout wait for the Intra's cards with a DOM watcher instead of looking on every animation frame for up to 10 seconds. A Pace wait that ran out no longer stops later logtime payloads from drawing the week labels.
+- `content.js` is smaller again: the French catalog is keyed by a short hash of the English text instead of repeating it (`src/core/i18n/catalog-key.ts`), four icons are drawn from another icon's file, the settings key lists and the background fill modes are written once.
+
 ## [1.25.1] - 2026-12-14
 
 ### Fixes 🐛
@@ -1466,7 +1477,8 @@ Below: upstream [Better Intra](https://github.com/nicopasla/better-intra) by nic
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.1...HEAD
+[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.2...HEAD
+[1.25.2]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.1...v1.25.2
 [1.25.1]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.0...v1.25.1
 [1.25.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.23.0...v1.24.0

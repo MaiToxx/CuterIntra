@@ -16,7 +16,8 @@ import {
   t,
   tp,
 } from "../src/core/i18n/i18n.ts";
-import { injectCatalog, loadCatalog, stringsIn, subsetFor } from "../scripts/i18n-catalog.ts";
+import { injectCatalog, keyed, loadCatalog, stringsIn, subsetFor } from "../scripts/i18n-catalog.ts";
+import { catalogKey } from "../src/core/i18n/catalog-key.ts";
 
 const englishBrowser = (chrome as unknown as { i18n?: unknown }).i18n;
 
@@ -126,8 +127,19 @@ describe("the build's catalog cut", () => {
     for (const q of [`"`, `'`, "`"]) {
       const out = injectCatalog(`var c=JSON.parse(${q}__BI_FR_CATALOG__${q});`, { Save: "Enregistrer" });
       const value = new Function(`${out}; return c;`)();
-      expect(value).toEqual({ Save: "Enregistrer" });
+      expect(value).toEqual({ [catalogKey("Save")]: "Enregistrer" });
     }
+  });
+
+  it("keys a bundle's catalog by a short hash, one per text", () => {
+    const whole = loadCatalog();
+    const keys = Object.keys(keyed(whole));
+    expect(keys.length).toBe(Object.keys(whole).length);
+    expect(keys.every((k) => /^[0-9a-z]{1,7}$/.test(k))).toBe(true);
+    // pinned: an installed build and its catalog must agree on the function
+    expect(catalogKey("Save")).toBe(catalogKey("Save"));
+    expect(catalogKey("")).toBe((0x811c9dc5).toString(36));
+    expect(catalogKey("a")).toBe((0xe40c292c).toString(36));
   });
 
   it("refuses a text translated two ways", () => {

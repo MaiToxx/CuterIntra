@@ -1,8 +1,9 @@
 import { getMondayWeekStart } from "../../logtime/heatmap.ts";
+import { watchDom } from "../../../core/dom/dom-wait.ts";
 import { t, tp } from "../../../core/i18n/i18n.ts";
 
 let paceData: Record<string, string> | null = null;
-let pacePollAttempts = 0;
+let stopPaceWatch: (() => void) | undefined;
 let paceInitialized = false;
 /**
  * The bars' tooltip texts, rewritten by every updatePaceBars(). The hover
@@ -112,39 +113,44 @@ function setupDaysToggle(barsContainer: HTMLElement) {
   });
 }
 
+/**
+ * Draws the week labels and hour tooltips once the Intra has drawn the four
+ * bars, watching the page for about 5 s. It used to look every animation
+ * frame, and a first wait that ran out stopped every later payload too.
+ */
 function updatePaceBars() {
   if (!paceData) return;
-  if (pacePollAttempts > 300) return;
-  pacePollAttempts++;
+  stopPaceWatch?.();
+  stopPaceWatch = watchDom(drawPaceBars, { timeoutMs: 5000 });
+}
+
+/** true once drawn (or with nothing to draw), false while the bars are missing. */
+function drawPaceBars(): boolean {
+  if (!paceData) return true;
 
   const barsContainer = document.querySelector<HTMLElement>(
     ".flex.flex-wrap-reverse",
   );
   if (!barsContainer) {
-    requestAnimationFrame(updatePaceBars);
-    return;
+    return false;
   }
 
   const bars = barsContainer.querySelectorAll<HTMLElement>(".rounded-3xl");
   if (bars.length !== 4) {
-    requestAnimationFrame(updatePaceBars);
-    return;
+    return false;
   }
 
   const labelsContainer =
     barsContainer.parentElement?.querySelector<HTMLElement>(".h-8.flex");
   if (!labelsContainer) {
-    requestAnimationFrame(updatePaceBars);
-    return;
+    return false;
   }
 
   const labelEls = labelsContainer.querySelectorAll(":scope > div");
   if (labelEls.length !== 4) {
-    requestAnimationFrame(updatePaceBars);
-    return;
+    return false;
   }
 
-  pacePollAttempts = 0;
   setupDaysToggle(barsContainer);
 
   const currentMonday = getMondayWeekStart(new Date());
@@ -214,6 +220,7 @@ function updatePaceBars() {
       if (pollId) cancelAnimationFrame(pollId);
     });
   }
+  return true;
 }
 
 /**

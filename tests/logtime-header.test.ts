@@ -148,3 +148,28 @@ describe("measureHeaderOverflow", () => {
     expect(measureHeaderOverflow(shadow)).toBe(false);
   });
 });
+
+describe("the + TIG button of your own calendar", () => {
+  const draw = (onAddTig?: () => void) => {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    render(
+      renderHeaderContent("12h", {}, makeConfig(), "normal", vi.fn(), "#00bcba", "#ffffff", false, null, false, onAddTig),
+      shadow,
+    );
+    return shadow.querySelector<HTMLButtonElement>(".lt-tig-add");
+  };
+
+  it("is drawn with a name and opens the form", () => {
+    const open = vi.fn();
+    const button = draw(open);
+    expect(button?.textContent?.trim()).toBe("+ TIG");
+    expect(button?.getAttribute("aria-label")).toBe("Add a TIG");
+    button?.click();
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("is absent on another profile or with the reminders off", () => {
+    expect(draw()).toBeNull();
+  });
+});

@@ -126,7 +126,7 @@ DEVELOPMENT.md (*CI*) has the recovery commands; docs/CHROME-WEB-STORE.md the st
 ## Languages (English and French)
 
 - Every text a user sees or hears goes through `t()` from `src/core/i18n/i18n.ts`: the English text is the key, `src/core/i18n/fr/*.json` (one file per area) gives the French. `tp(n, one, other)` for counts, `msg()` for module-level constants (translated with `t()` where shown), `intlLocale()` for dates.
-- The first argument is a string literal: the build (`scripts/i18n-catalog.ts`) keeps in each bundle only the translations whose English text it contains.
+- The first argument is a string literal: the build (`scripts/i18n-catalog.ts`) keeps in each bundle only the translations whose English text it contains. Since 1.25.2 a bundle keys its catalog by a short hash of the English text (`src/core/i18n/catalog-key.ts`), not by the text itself; the catalog files keep the English text as their key.
 - `tests/i18n-catalog.test.ts` fails on a text without French, an unused entry or a lost `{placeholder}`. Tests run in English (`tests/setup.ts` stubs an en-US browser).
 - The language is `UI_LANGUAGE` (Advanced tab: Auto / Français / English), read by `initI18n()` before anything renders. Never translate text matched against the Intra's own page.
 - French style: tutoiement, U+00A0 before `: ; ! ?` and inside `« »`, apostrophe `’`.

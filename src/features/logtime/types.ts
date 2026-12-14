@@ -33,6 +33,8 @@ export interface LogtimeConfig {
   disable_animations: BetterIntraConfig["DISABLE_ANIMATIONS"];
   max_earnings: BetterIntraConfig["LOGTIME_MAX_EARNINGS"];
   calendar_view: BetterIntraConfig["LOGTIME_CALENDAR_VIEW"];
+  /** CALENDAR_SHOW_TIG: the "+ TIG" button of your own calendar. */
+  show_tig?: boolean;
 }
 
 /** One event of the Intra calendar (intrapy /users/me/events). */

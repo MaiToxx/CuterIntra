@@ -81,7 +81,7 @@ export const EXTRAS_SETTINGS: readonly HubSettingDef[] = [
         value: "CALENDAR_SHOW_TIG",
         color: "warning",
         big: true,
-        desc: "Adds an Add a TIG link to your Agenda. A TIG you add shows above your events and on your logtime calendar, and goes to your calendar link if you have one.",
+        desc: "Adds a + TIG button to your logtime calendar and an Add a TIG link to your Agenda. A TIG you add shows above your events and on your logtime calendar, and goes to your calendar link if you have one.",
       },
       {
         label: "Thursday Roulette",

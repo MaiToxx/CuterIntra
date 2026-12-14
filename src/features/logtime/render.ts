@@ -396,6 +396,8 @@ export function renderHeaderContent(
   collapsed = false,
   records: LogtimeRecords | null = null,
   recordsHidden = false,
+  /** Your own calendar with TIG reminders on: opens the form that adds one. */
+  onAddTig?: () => void,
 ) {
   let totalCappedEarnings = 0;
 
@@ -425,6 +427,18 @@ export function renderHeaderContent(
             class="badge badge-dash badge-success badge-lg font-bold ml-2 lt-tacos-badge"
             >${totalTacos} ${config.emoji}</span
           >`
+        : ""}
+      ${onAddTig
+        ? html`<button
+            type="button"
+            class="btn btn-sm ml-2 lt-tig-add"
+            style="height:1.5rem;padding-left:0.5rem;padding-right:0.5rem;white-space:nowrap;background-color:transparent;border-color:${TIG_COLOR};color:${TIG_COLOR};"
+            data-tip="${t("Add a TIG")}"
+            aria-label="${t("Add a TIG")}"
+            @click="${onAddTig}"
+          >
+            + TIG
+          </button>`
         : ""}
       <div class="lt-view-switcher ml-2 ${collapsed ? "collapsed" : ""}">
         <div class="join lt-view-join">

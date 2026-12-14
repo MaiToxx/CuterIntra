@@ -5,7 +5,8 @@
  * French catalog (src/core/i18n/fr/*.json, English → French) gives the
  * translation. A missing entry falls back to the English text, so an
  * untranslated string still reads. The bundle holds the catalog as a JSON
- * string, parsed on the first French lookup: a page in English never parses
+ * string keyed by a short hash of the English text (catalog-key.ts), parsed
+ * on the first French lookup: a page in English never parses
  * it (about 0.15 ms on every Intra page) nor keeps the object.
  *
  * The language is the UI_LANGUAGE setting ("auto", "en", "fr"); "auto" is the
@@ -26,6 +27,7 @@
  */
 import FR_JSON from "virtual:bi-fr-catalog";
 import { getConfig } from "../config.ts";
+import { catalogKey } from "./catalog-key.ts";
 
 export type Lang = "en" | "fr";
 export type LangSetting = "auto" | Lang;
@@ -37,7 +39,7 @@ let catalog: Readonly<Record<string, string>> | null = null;
 
 function french(key: string): string {
   catalog ??= JSON.parse(FR_JSON) as Readonly<Record<string, string>>;
-  return catalog[key] ?? key;
+  return catalog[catalogKey(key)] ?? key;
 }
 
 /** The browser's language: its UI language for an extension, else the page's. */

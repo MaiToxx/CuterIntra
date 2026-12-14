@@ -17,8 +17,13 @@ import {
 } from "./tracker.ts";
 import { lastStats } from "./logtime.ts";
 import { t, tp } from "../../core/i18n/i18n.ts";
-import VALIDATED_SVG from "../../assets/svg/validated.svg?raw";
-import INVALIDE_SVG from "../../assets/svg/invalide.svg?raw";
+import CHECK_SVG from "../../assets/svg/check.svg?raw";
+import X_SVG from "../../assets/svg/x.svg?raw";
+
+// The tick and cross of the Marks list, in the tracker's own green and red
+// (tests/svg-shared.test.ts checks the texts replaced here exist).
+const VALIDATED_SVG = CHECK_SVG.replace("0 14 640", "0 0 640").replace("currentColor", "#22c55e");
+const INVALIDE_SVG = X_SVG.replace("currentColor", "#ef4444");
 
 let _state: TrackerState | null = null;
 let _badgeEl: HTMLElement | null = null;

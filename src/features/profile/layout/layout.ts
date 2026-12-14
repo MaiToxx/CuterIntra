@@ -1,4 +1,5 @@
 import { getConfig } from "../../../core/config.ts";
+import { watchDom } from "../../../core/dom/dom-wait.ts";
 import {
   DASHBOARD_CARD_SELECTOR,
   dashboardCardTitle,
@@ -208,15 +209,14 @@ export async function initLayoutManager() {
     observer.observe(parent, { childList: true, subtree: false });
   };
 
-  let pollAttempts = 0;
-  const MAX_POLL_ATTEMPTS = 600; // ~10 s at 60 fps
-  const poll = () => {
-    const cards = getCards();
-    if (cards.length && cachedGrid) {
+  // Until the grid exists (10 s at most): looked for when the page changes,
+  // not on every animation frame.
+  watchDom(
+    () => {
+      if (!getCards().length || !cachedGrid) return false;
       setupObserver(cachedGrid);
-    } else if (pollAttempts++ < MAX_POLL_ATTEMPTS) {
-      requestAnimationFrame(poll);
-    }
-  };
-  requestAnimationFrame(poll);
+      return true;
+    },
+    { timeoutMs: 10_000 },
+  );
 }

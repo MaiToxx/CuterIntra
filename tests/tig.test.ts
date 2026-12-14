@@ -146,6 +146,15 @@ describe("the Agenda", () => {
     expect(box.textContent).toContain(tigSoon(tig(2, DAY)));
   });
 
+  it("falls back to the line of the card's title when the Agenda has no events link", async () => {
+    document.body.innerHTML =
+      '<div class="bg-white md:h-96"><div id="head"><p class="font-bold uppercase">Agenda</p></div><div id="events"></div></div>';
+    await saveTigs([tig(1, DAY)]);
+    await initTigAgenda();
+    expect(document.getElementById("ft-tig-add")!.parentElement!.id).toBe("head");
+    expect(document.getElementById("ft-tig-list")!.previousElementSibling!.id).toBe("head");
+  });
+
   it("draws nothing with the switch off, on another profile or without an Agenda", async () => {
     await saveTigs([tig(1, DAY)]);
     await initTigAgenda();

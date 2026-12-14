@@ -72,15 +72,23 @@ const hasBackground = (el: HTMLElement | null, url?: string) => {
   return computed.match(URL_RE)?.[2] === url;
 };
 
-const modeCss: Record<string, string> = {
-  fill: "background-size: cover !important; background-repeat: no-repeat !important; background-position: center !important;",
-  fit: "background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important;",
-  stretch:
-    "background-size: 100% 100% !important; background-repeat: no-repeat !important; background-position: center !important;",
-  center:
-    "background-size: auto !important; background-repeat: no-repeat !important; background-position: center !important;",
+/** What a fill mode sets, besides the size: the same for all but "tile". */
+const placed = (size: string) =>
+  `background-size: ${size} !important; background-repeat: no-repeat !important; background-position: center !important;`;
+
+/** The declarations of each fill mode (local-preview.ts draws with them too). */
+export const modeCss: Record<string, string> = {
+  fill: placed("cover"),
+  fit: placed("contain"),
+  stretch: placed("100% 100%"),
+  center: placed("auto"),
   tile: "background-size: auto !important; background-repeat: repeat !important; background-position: top left !important;",
 };
+
+/** `.bg-mode-*` and `.banner-mode-*`, one rule per fill mode. */
+const MODE_RULES = Object.entries(modeCss)
+  .map(([mode, decl]) => `.bg-mode-${mode}, .banner-mode-${mode} { ${decl} }`)
+  .join("\n");
 
 /** The exact rule applyImgs() writes for a banner image (shared so both stay in sync). */
 const bannerImageCss = (urls: VisualUrls): string =>
@@ -303,17 +311,7 @@ export const injectCustomStyles = () => {
         min-height: 18rem !important;
       }
     }
-    .bg-mode-fill { background-size: cover !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .bg-mode-fit { background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .bg-mode-stretch { background-size: 100% 100% !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .bg-mode-center { background-size: auto !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .bg-mode-tile { background-size: auto !important; background-repeat: repeat !important; background-position: top left !important; }
-
-    .banner-mode-fill { background-size: cover !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .banner-mode-fit { background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .banner-mode-stretch { background-size: 100% 100% !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .banner-mode-center { background-size: auto !important; background-repeat: no-repeat !important; background-position: center !important; }
-    .banner-mode-tile { background-size: auto !important; background-repeat: repeat !important; background-position: top left !important; }
+    ${MODE_RULES}
 
     .ft-deco-solid {
       box-shadow: 0 0 0 3px var(--user-color, #00babc) !important;

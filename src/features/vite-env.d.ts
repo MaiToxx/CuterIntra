@@ -36,7 +36,7 @@ declare const __STORE_BUILD__: boolean;
 declare const __TARGET__: "firefox" | "chrome";
 
 /**
- * The French catalog, English text → French, as a JSON string
+ * The French catalog, catalogKey(English text) → French, as a JSON string
  * (scripts/i18n-catalog.ts): i18n.ts parses it on the first French lookup.
  */
 declare module "virtual:bi-fr-catalog" {

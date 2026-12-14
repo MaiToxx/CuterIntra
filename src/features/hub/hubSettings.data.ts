@@ -12,7 +12,8 @@ import CLOCK from "../../assets/svg/clock.svg?raw";
 import CALENDAR from "../../assets/svg/calendar.svg?raw";
 import CLUSTERS from "../../assets/svg/clusters.svg?raw";
 import USER from "../../assets/svg/user.svg?raw";
-import SHORTCUT from "../../assets/svg/shortcut.svg?raw";
+// the shortcuts tab wears the link glyph: one file for both
+import SHORTCUT from "../../assets/svg/link.svg?raw";
 import ABOUT from "../../assets/svg/about.svg?raw";
 import ADVANCED_SVG from "../../assets/svg/advanced.svg?raw";
 import GRID_SVG from "../../assets/svg/grid.svg?raw";

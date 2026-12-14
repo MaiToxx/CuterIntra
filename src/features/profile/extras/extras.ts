@@ -24,40 +24,13 @@
  *   extras-apply.ts      orchestration (viewer settings, lifecycle)
  */
 import type { BetterIntraConfig } from "../../../core/config.ts";
+import { PROFILE_PUB_KEYS } from "../../../core/config/keys.ts";
 
-/** Settings published to other users (all of them are PROFILE_PUB_*). */
-export const EXTRAS_KEYS = [
-  "PROFILE_PUB_ENABLED",
-  "PROFILE_PUB_BIO",
-  "PROFILE_PUB_STATUS_EMOJI",
-  "PROFILE_PUB_STATUS_TEXT",
-  "PROFILE_PUB_PRONOUNS",
-  "PROFILE_PUB_FLAIR",
-  "PROFILE_PUB_GREETING",
-  "PROFILE_PUB_LINK_GITHUB",
-  "PROFILE_PUB_LINK_GITLAB",
-  "PROFILE_PUB_LINK_LINKEDIN",
-  "PROFILE_PUB_LINK_WEBSITE",
-  "PROFILE_PUB_LINK_DISCORD",
-  "PROFILE_PUB_NAME_STYLE",
-  "PROFILE_PUB_NAME_COLOR",
-  "PROFILE_PUB_NAME_COLOR_2",
-  "PROFILE_PUB_NAME_FONT",
-  "PROFILE_PUB_FRAME",
-  "PROFILE_PUB_FRAME_COLOR",
-  "PROFILE_PUB_FRAME_COLOR_2",
-  "PROFILE_PUB_LEVEL_STYLE",
-  "PROFILE_PUB_LEVEL_COLOR",
-  "PROFILE_PUB_LEVEL_COLOR_2",
-  "PROFILE_PUB_BANNER_GRADIENT",
-  "PROFILE_PUB_BANNER_DIM",
-  "PROFILE_PUB_BANNER_BLUR",
-  "PROFILE_PUB_CARD_GLOW",
-  "PROFILE_PUB_EFFECT",
-  "PROFILE_PUB_EFFECT_INTENSITY",
-  "PROFILE_PUB_EFFECT_TINT",
-  "PROFILE_PUB_EFFECT_COLOR",
-] as const;
+/**
+ * Settings published to other users (all of them are PROFILE_PUB_*). The
+ * list is written in core/config/keys.ts, which syncs the same names.
+ */
+export const EXTRAS_KEYS = PROFILE_PUB_KEYS;
 
 export type ExtrasKey = (typeof EXTRAS_KEYS)[number];
 export type ExtrasConfig = Pick<BetterIntraConfig, ExtrasKey>;

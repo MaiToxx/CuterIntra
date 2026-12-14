@@ -1,4 +1,5 @@
 import { getConfig } from "../../../core/config.ts";
+import { watchDom } from "../../../core/dom/dom-wait.ts";
 import { DASHBOARD_CARD_SELECTOR } from "../../../core/intra/selectors.ts";
 import { t } from "../../../core/i18n/i18n.ts";
 
@@ -202,28 +203,21 @@ export async function initEvaluations() {
   // regrouped the rows and switched this extra on in the hub.
   if (!(await getConfig("PROFILE_SHOW_EVALUATIONS"))) return;
 
-  // Give up after ~10 s: pages without a pending-evaluations card (every
-  // /users/* page, or a dashboard with nothing pending) used to run this
-  // full-page text scan on every animation frame for the life of the tab.
-  let attempts = 0;
-  const MAX_ATTEMPTS = 600;
-  const check = () => {
-    if (attempts++ > MAX_ATTEMPTS) return;
-    const native = findNativeCard();
-    if (!native) {
-      requestAnimationFrame(check);
-      return;
-    }
-    const rows = native.querySelectorAll(
-      ".flex.justify-between.w-full.items-center, .flex.flex-row.justify-between",
-    );
-    if (rows.length === 0) {
-      requestAnimationFrame(check);
-      return;
-    }
-    sortRows(native);
-    hookToggleButton(native);
-  };
-
-  requestAnimationFrame(check);
+  // Give up after 10 s: pages without a pending-evaluations card (every
+  // /users/* page, or a dashboard with nothing pending) never get one. The
+  // card is looked for when the page changes, not on every animation frame:
+  // findNativeCard reads the text of every card.
+  watchDom(
+    () => {
+      const native = findNativeCard();
+      const rows = native?.querySelectorAll(
+        ".flex.justify-between.w-full.items-center, .flex.flex-row.justify-between",
+      );
+      if (!native || !rows?.length) return false;
+      sortRows(native);
+      hookToggleButton(native);
+      return true;
+    },
+    { timeoutMs: 10_000, debounceMs: 100 },
+  );
 }

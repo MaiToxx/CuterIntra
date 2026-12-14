@@ -13,6 +13,7 @@
  * data: image (docs/FIREFOX-TESTING.md).
  */
 import { BACKGROUND_SELECTOR, BANNER_SELECTOR } from "../../../core/intra/selectors.ts";
+import { modeCss } from "./visuals-apply.ts";
 
 /**
  * Only base64 characters after the prefix: nothing in it can end a quoted
@@ -41,19 +42,9 @@ export function readLocalPreview(blob: Blob): Promise<string> {
 
 const STYLE_ID = "ft-local-preview-style";
 
-/**
- * The fill modes of visuals-apply.ts, which does not export its table. A
- * picked banner has to look the way it will once saved.
- */
-const MODE_CSS: Record<string, string> = {
-  fill: "background-size: cover !important; background-repeat: no-repeat !important; background-position: center !important;",
-  fit: "background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important;",
-  stretch:
-    "background-size: 100% 100% !important; background-repeat: no-repeat !important; background-position: center !important;",
-  center:
-    "background-size: auto !important; background-repeat: no-repeat !important; background-position: center !important;",
-  tile: "background-size: auto !important; background-repeat: repeat !important; background-position: top left !important;",
-};
+// The fill modes of visuals-apply.ts: a picked banner has to look the way it
+// will once saved.
+const MODE_CSS = modeCss;
 
 export interface LocalPagePreview {
   banner?: string;

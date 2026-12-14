@@ -8,7 +8,7 @@ import { FeatureId } from "./hubSettings.data.ts";
 import { getConfig } from "../../core/config.ts";
 import { t } from "../../core/i18n/i18n.ts";
 import GEAR_SVG from "../../assets/svg/settings_gear.svg?raw";
-import GLOBE_OUTLINE_SVG from "../../assets/svg/globe-outline.svg?raw";
+import GLOBE_SVG from "../../assets/svg/globe-lucide.svg?raw";
 import { getIsLight } from "../../core/theme/theme-manager.ts";
 import { getActiveFeatures } from "./hubSettings.storage.ts";
 import { svgFromMarkup } from "../../core/dom/svg.ts";
@@ -18,6 +18,10 @@ import { watchDom } from "../../core/dom/dom-wait.ts";
 // A static import: the bundle is one IIFE, where import() was inlined all the
 // same and only brought in Vite's preload helper (docs/CODE-SPLITTING.md).
 import { openHubModal } from "./hubSettings.ui.ts";
+
+// The friends' globe with a thinner line (tests/svg-shared.test.ts checks
+// the text replaced here exists).
+const GLOBE_OUTLINE_SVG = GLOBE_SVG.replace('stroke-width="2"', 'stroke-width="1.25"');
 
 function findSidebarMainGroup(): HTMLDivElement | null {
   const profileLink = document.querySelector<HTMLAnchorElement>(

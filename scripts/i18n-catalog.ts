@@ -7,6 +7,9 @@
  *
  * `virtual:bi-fr-catalog` (imported by src/core/i18n/i18n.ts) is that merged
  * catalog as a JSON string, which i18n.ts parses on the first French lookup.
+ * In that string an entry is keyed by catalogKey(English text), a short hash,
+ * not by the English text: the bundle already holds each text where t() is
+ * called (src/core/i18n/catalog-key.ts).
  * In a build it is filtered per bundle: renderChunk parses the chunk,
  * collects every string it contains, and keeps only the entries whose
  * English text is among them. content.js, popup.js and background.js each
@@ -20,6 +23,7 @@ import fs from "node:fs";
 import { resolve } from "node:path";
 import { parseAst } from "rolldown/parseAst";
 import type { Plugin } from "vite";
+import { catalogKey } from "../src/core/i18n/catalog-key.ts";
 
 export const CATALOG_DIR = resolve(import.meta.dirname, "../src/core/i18n/fr");
 const VIRTUAL_ID = "virtual:bi-fr-catalog";
@@ -27,7 +31,10 @@ const RESOLVED_ID = "\0" + VIRTUAL_ID;
 /** Stands for the catalog until the chunk's strings are known. */
 const PLACEHOLDER = "__BI_FR_CATALOG__";
 
-/** Every catalog file merged; throws on a key translated two ways. */
+/**
+ * Every catalog file merged, English text → French. Throws on a text
+ * translated two ways, and on two texts that get the same catalogKey().
+ */
 export function loadCatalog(dir: string = CATALOG_DIR): Record<string, string> {
   const merged: Record<string, string> = {};
   const origin: Record<string, string> = {};
@@ -47,7 +54,22 @@ export function loadCatalog(dir: string = CATALOG_DIR): Record<string, string> {
       origin[english] = file;
     }
   }
+  const byKey: Record<string, string> = {};
+  for (const english of Object.keys(merged)) {
+    const key = catalogKey(english);
+    if (key in byKey) {
+      throw new Error(`"${english}" and "${byKey[key]}" get the same catalog key (${key}): reword one of them`);
+    }
+    byKey[key] = english;
+  }
   return merged;
+}
+
+/** `catalog` as a bundle carries it: keyed by catalogKey(English text). */
+export function keyed(catalog: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [english, french] of Object.entries(catalog)) out[catalogKey(english)] = french;
+  return out;
 }
 
 type Node = { type?: string; [k: string]: unknown };
@@ -92,9 +114,12 @@ export function subsetFor(code: string, catalog: Record<string, string>): Record
   return out;
 }
 
-/** Replaces the placeholder literal, whatever quotes the code uses for it. */
+/**
+ * Replaces the placeholder literal, whatever quotes the code uses for it,
+ * with `subset` (English text → French) under its catalog keys.
+ */
 export function injectCatalog(code: string, subset: Record<string, string>): string {
-  const literal = JSON.stringify(JSON.stringify(subset));
+  const literal = JSON.stringify(JSON.stringify(keyed(subset)));
   return code.replace(new RegExp(`(["'\`])${PLACEHOLDER}\\1`, "g"), () => literal);
 }
 
@@ -112,7 +137,7 @@ export function frCatalogPlugin(opts: { filter?: boolean } = {}): Plugin {
         for (const file of fs.readdirSync(CATALOG_DIR)) this.addWatchFile(resolve(CATALOG_DIR, file));
       }
       // A string, not an object: a page in English never parses it.
-      if (!filter) return `export default ${JSON.stringify(JSON.stringify(loadCatalog()))};`;
+      if (!filter) return `export default ${JSON.stringify(JSON.stringify(keyed(loadCatalog())))};`;
       return `export default ${JSON.stringify(PLACEHOLDER)};`;
     },
     renderChunk(code) {

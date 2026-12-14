@@ -27,6 +27,7 @@ import {
 import { bindTooltips } from "../../core/dom/tooltip.ts";
 import { fetchOwnEvents } from "../calendar/own-events.ts";
 import { shownTigs, tigEvents } from "../calendar/tig.ts";
+import { openTigDialog } from "../calendar/tig.ui.ts";
 import { t } from "../../core/i18n/i18n.ts";
 import type { CalendarEvent, EventsByDate, LogtimeConfig } from "./types.ts";
 
@@ -191,25 +192,30 @@ const nonNegative = (v: unknown, fallback: number): number => {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 };
 
+/**
+ * What the widget draws from. Read in one go by getConfigs(), and watched
+ * while the page is open (LOGTIME_LIVE_KEYS).
+ */
+const LIVE_KEYS = [
+  "LOGTIME_GOAL_HOURS",
+  "LOGTIME_SHOW_AVERAGE",
+  "LOGTIME_SHOW_GOAL",
+  "LOGTIME_SHOW_RECORDS",
+  "LOGTIME_SHOW_TACOS",
+  "LOGTIME_EMOJI",
+  "LOGTIME_EMOJI_DIVISOR",
+  "LOGTIME_EMOJI_RATE",
+  "LOGTIME_SHOW_DAYS_MODE",
+  "LOGTIME_CALENDAR_COLOR",
+  "LOGTIME_LABELS_COLOR",
+  "LOGTIME_RAINBOW_PALETTE",
+  "LOGTIME_MAX_EARNINGS",
+  "DISABLE_ANIMATIONS",
+] as const;
+
 // One storage read for all logtime settings instead of fifteen serial ones.
 const getConfigs = async (): Promise<LogtimeConfig> => {
-  const c = await getConfigMany([
-    "LOGTIME_GOAL_HOURS",
-    "LOGTIME_SHOW_AVERAGE",
-    "LOGTIME_SHOW_GOAL",
-    "LOGTIME_SHOW_RECORDS",
-    "LOGTIME_SHOW_TACOS",
-    "LOGTIME_EMOJI",
-    "LOGTIME_EMOJI_DIVISOR",
-    "LOGTIME_EMOJI_RATE",
-    "LOGTIME_SHOW_DAYS_MODE",
-    "LOGTIME_CALENDAR_COLOR",
-    "LOGTIME_LABELS_COLOR",
-    "LOGTIME_RAINBOW_PALETTE",
-    "DISABLE_ANIMATIONS",
-    "LOGTIME_MAX_EARNINGS",
-    "LOGTIME_CALENDAR_VIEW",
-  ] as const);
+  const c = await getConfigMany([...LIVE_KEYS, "LOGTIME_CALENDAR_VIEW", "CALENDAR_SHOW_TIG"] as const);
   return {
     goal_hours: positive(c.LOGTIME_GOAL_HOURS, CONFIG_DEFAULT.LOGTIME_GOAL_HOURS),
     show_average: c.LOGTIME_SHOW_AVERAGE,
@@ -232,6 +238,7 @@ const getConfigs = async (): Promise<LogtimeConfig> => {
       CONFIG_DEFAULT.LOGTIME_MAX_EARNINGS,
     ),
     calendar_view: c.LOGTIME_CALENDAR_VIEW,
+    show_tig: c.CALENDAR_SHOW_TIG,
   };
 };
 
@@ -314,12 +321,14 @@ export function measureHeaderOverflow(root: ShadowRoot): boolean {
   const titleWidth = widthOf(header.querySelector(".lt-title"));
   const tacosWidth = widthOf(header.querySelector(".lt-tacos-badge"));
   const joinWidth = widthOf(header.querySelector(".lt-view-join"));
+  const tigWidth = widthOf(header.querySelector(".lt-tig-add"));
   const recordsWidth = widthOf(header.querySelector(".lt-records-badge"));
   const activeWidth = widthOf(header.querySelector(".lt-active-badge"));
   // + the 6px between the records badge and the Active badge
-  const gaps = 24 + (recordsWidth > 0 ? 6 : 0);
+  // + the 8px before the "+ TIG" button
+  const gaps = 24 + (recordsWidth > 0 ? 6 : 0) + (tigWidth > 0 ? 8 : 0);
   const needed =
-    titleWidth + tacosWidth + joinWidth + recordsWidth + activeWidth + gaps;
+    titleWidth + tacosWidth + tigWidth + joinWidth + recordsWidth + activeWidth + gaps;
   return needed - header.clientWidth > HEADER_OVERFLOW_TOLERANCE;
 }
 
@@ -338,9 +347,12 @@ export function measureRecordsRoom(root: ShadowRoot): boolean {
 
   const recordsWidth = widthOf(header.querySelector(".lt-records-badge"));
   if (recordsWidth === 0) return true;
+  const tigWidth = widthOf(header.querySelector(".lt-tig-add"));
   const needed =
     widthOf(header.querySelector(".lt-title")) +
     widthOf(header.querySelector(".lt-tacos-badge")) +
+    // the "+ TIG" button and the 8px before it
+    (tigWidth > 0 ? tigWidth + 8 : 0) +
     widthOf(header.querySelector(".lt-view-dropdown")) +
     recordsWidth +
     widthOf(header.querySelector(".lt-active-badge")) +
@@ -620,6 +632,9 @@ function renderLogtime(
     viewOverflow,
     CONFIG.show_records ? computeRecords(stats) : null,
     recordsHidden,
+    // The one place to add a TIG that does not depend on the Intra's markup
+    // (the Agenda link does).
+    CONFIG.show_tig && isOwnProfile() ? () => void openTigDialog() : undefined,
   );
 
   let shadowHost = document.getElementById("logtime-shadow-wrapper");
@@ -856,22 +871,7 @@ let initPromise: Promise<void> | null = null;
 let hookInstalled = false;
 
 /** The settings the widget re-reads and applies while the page is open. */
-export const LOGTIME_LIVE_KEYS: ReadonlySet<string> = new Set([
-  "LOGTIME_GOAL_HOURS",
-  "LOGTIME_SHOW_AVERAGE",
-  "LOGTIME_SHOW_GOAL",
-  "LOGTIME_SHOW_RECORDS",
-  "LOGTIME_SHOW_TACOS",
-  "LOGTIME_EMOJI",
-  "LOGTIME_EMOJI_DIVISOR",
-  "LOGTIME_EMOJI_RATE",
-  "LOGTIME_SHOW_DAYS_MODE",
-  "LOGTIME_CALENDAR_COLOR",
-  "LOGTIME_LABELS_COLOR",
-  "LOGTIME_RAINBOW_PALETTE",
-  "LOGTIME_MAX_EARNINGS",
-  "DISABLE_ANIMATIONS",
-]);
+export const LOGTIME_LIVE_KEYS: ReadonlySet<string> = new Set(LIVE_KEYS);
 
 function useTheme(theme: "dark" | "light", presetKey: string): void {
   currentTheme = theme;
