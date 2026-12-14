@@ -70,7 +70,7 @@ function state(): DialogState {
     activeSortMode: ACTIVE_SORT_DEFAULT.mode,
     activeNameDir: ACTIVE_SORT_DEFAULT.nameDir,
     activeSinceDir: ACTIVE_SORT_DEFAULT.sinceDir,
-    activeWifiOnly: false,
+    activeFilter: "all",
     activeQuery: "",
   } as DialogState;
 }
@@ -199,7 +199,7 @@ describe("the Active search box", () => {
 
   it("keeps the regular empty state when nobody is there at all", () => {
     const s = state();
-    s.activeWifiOnly = true;
+    s.activeFilter = "wifi";
     applyOccupancy(s, new Map([entry("alice", "e1r1s1")]));
     setActiveQuery(s, "ali");
     expect(mapArea(s).textContent).toBe("No one on Wi-Fi right now");

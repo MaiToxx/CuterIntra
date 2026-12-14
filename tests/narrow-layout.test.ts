@@ -106,7 +106,16 @@ describe("friends panel header", () => {
     // two or three of the four buttons without a sign they were there.
     const sortGroup = header.querySelector(".no-scrollbar")!;
     expect(sortGroup.classList.contains("shrink-0")).toBe(true);
-    expect(sortGroup.querySelectorAll("button")).toHaveLength(4);
+    // Five since "Last connected": 278 px with the filter and refresh (the
+    // sort group alone went from 125 to 156), and the header's second line
+    // is the screen less 66 px. Under about 350 px the controls wrap among
+    // themselves; without that, refresh was 24 px out at 320 px (headless
+    // Chrome, the header's markup on the built sheet).
+    expect(sortGroup.querySelectorAll("button")).toHaveLength(5);
+    const controls = sortGroup.parentElement!;
+    expect(controls.parentElement).toBe(header);
+    expect(controls.classList.contains("flex-wrap")).toBe(true);
+    expect(controls.classList.contains("justify-end")).toBe(true);
   });
 });
 

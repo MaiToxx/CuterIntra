@@ -11,6 +11,7 @@ import {
   fmtHours,
   hexToRgba,
   safeLabelsColor,
+  goalProgress,
   goalTip,
   monthName as monthLabel,
   weekdayNames,
@@ -18,6 +19,11 @@ import {
 import { intlLocale, msg, t } from "../../core/i18n/i18n.ts";
 import type { LogtimeConfig, CalendarEvent, EventsByDate } from "./types.ts";
 import { recordsLines, type LogtimeRecords } from "./records.ts";
+import {
+  RECORDS_POPOVER_ID,
+  syncRecordsPopover,
+  toggleRecordsPopover,
+} from "./records-popover.ts";
 import { sharedStylesLink } from "../../core/styles/shared-styles.ts";
 import { escapeHtml } from "../../core/dom/tooltip.ts";
 import { TIG_COLOR, TIG_KIND } from "../calendar/tig.ts";
@@ -224,8 +230,7 @@ export function renderMonthCard(
   // getConfigs() heals a stored 0 or "", but a config built elsewhere (the
   // published look, a test) must not print "Infinity%" or "NaN%" either.
   const goalSecs = config.goal_hours * 3600;
-  const goalPercent = goalSecs > 0 ? Math.round((total / goalSecs) * 100) : 0;
-  const isGoalMet = goalPercent >= 100;
+  const { percent: goalPercent, met: isGoalMet } = goalProgress(total, goalSecs);
   const isPast = !isCurrent;
   const fillClass = isGoalMet ? "liquid-fill-full" : "liquid-fill";
 
@@ -417,6 +422,9 @@ export function renderHeaderContent(
 
   const activeView = views.find((v) => v.id === calendarView) ?? views[0];
 
+  // An open records popover follows this render, and leaves with the badge.
+  syncRecordsPopover(records && !recordsHidden ? records : null);
+
   return html`<div class="flex items-center justify-between pb-3">
     <div
       class="lt-header font-bold uppercase text-sm tracking-tight flex items-center w-full"
@@ -528,8 +536,9 @@ export function renderHeaderContent(
 /**
  * The streak beside the Active badge, the records in its tooltip: one short
  * badge, so the widget keeps its height and the header its line (its width
- * counts in measureHeaderOverflow, logtime.ts). Focusable, as the tooltip
- * also shows on focus. `hidden`: out of sight but still measured, like the
+ * counts in measureHeaderOverflow, logtime.ts). A button: the tooltip also
+ * shows on focus, and a click opens the records as tiles
+ * (records-popover.ts). `hidden`: out of sight but still measured, like the
  * folded view buttons, when even the folded header has no room for it.
  */
 function renderRecordsBadge(records: LogtimeRecords, hidden: boolean) {
@@ -541,15 +550,18 @@ function renderRecordsBadge(records: LogtimeRecords, hidden: boolean) {
         : escapeHtml(line),
     )
     .join("<br/>");
-  return html`<span
-    class="ml-auto badge badge-outline badge-warning font-bold tracking-tight lt-records-badge ${hidden
+  return html`<button
+    type="button"
+    class="ml-auto badge badge-outline badge-warning font-bold tracking-tight cursor-pointer lt-records-badge ${hidden
       ? "lt-records-off"
       : ""}"
-    tabindex="0"
-    role="img"
     aria-label="${lines.join(". ")}"
+    aria-expanded="false"
+    aria-controls="${RECORDS_POPOVER_ID}"
     data-tip-html="${tip}"
-    >${records.currentStreak > 0 ? `🔥 ${records.currentStreak}` : "🏆"}</span
+    @click="${(e: Event) =>
+      toggleRecordsPopover(e.currentTarget as HTMLElement, records)}"
+    >${records.currentStreak > 0 ? `🔥 ${records.currentStreak}` : "🏆"}</button
   >`;
 }
 

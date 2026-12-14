@@ -9,13 +9,21 @@ import { fmtHours } from "./utils.ts";
 import { intlLocale, t, tp } from "../../core/i18n/i18n.ts";
 
 export interface LogtimeRecords {
-  /** Days in a row with logtime, ending today, or yesterday while today is still empty. */
+  /**
+   * Days with logtime in a row, ending today, or yesterday while today is
+   * still empty. A weekend without logtime neither ends a streak nor counts
+   * in it (carries(), below).
+   */
   currentStreak: number;
+  /** The first day of the current streak, "" when none is running. */
+  streakStart: string;
   longestStreak: number;
   /** The day with the most logtime (the first one on a tie), "YYYY-MM-DD". */
   bestDay: { date: string; secs: number };
   /** The Monday-to-Sunday week with the most logtime, by its Monday. */
   bestWeek: { monday: string; secs: number };
+  /** The first and the last day with logtime: what the records are computed over. */
+  range: { from: string; to: string };
 }
 
 const ymd = (d: Date): string =>
@@ -32,6 +40,20 @@ function shiftDay(key: string, offset: number): string {
   const d = localDay(key);
   d.setDate(d.getDate() + offset);
   return ymd(d);
+}
+
+/**
+ * Whether a streak carries from the day `from` to the later day `to`: only
+ * Saturdays and Sundays lie between them. A weekend spent away is not a day
+ * missed, and a weekend day with logtime counts like any other (the rule of
+ * Better Intra 1.10.0). Three days in a row always hold a weekday, so this
+ * looks at three days at most.
+ */
+function carries(from: string, to: string): boolean {
+  for (let day = shiftDay(from, 1); day < to; day = shiftDay(day, 1)) {
+    if (localDay(day).getDay() % 6 !== 0) return false;
+  }
+  return true;
 }
 
 /**
@@ -63,22 +85,28 @@ export function computeRecords(
   }
   if (!bestDay) return null;
 
+  const today = ymd(now);
   let longestStreak = 0;
+  let currentStreak = 0;
+  let streakStart = "";
   let run = 0;
+  let runStart = "";
   let previous = "";
   for (const date of active) {
     // the set keeps the sorted order it was filled in
-    run = previous && shiftDay(previous, 1) === date ? run + 1 : 1;
+    if (previous && carries(previous, date)) run++;
+    else {
+      run = 1;
+      runStart = date;
+    }
     longestStreak = Math.max(longestStreak, run);
+    // The run that reaches today is the current one, also when it stops short
+    // of today by nothing but a weekend: today may still be empty.
+    if (date <= today && carries(date, today)) {
+      currentStreak = run;
+      streakStart = runStart;
+    }
     previous = date;
-  }
-
-  const today = ymd(now);
-  let day = active.has(today) ? today : shiftDay(today, -1);
-  let currentStreak = 0;
-  while (active.has(day)) {
-    currentStreak++;
-    day = shiftDay(day, -1);
   }
 
   let bestWeek: LogtimeRecords["bestWeek"] = { monday: "", secs: 0 };
@@ -86,24 +114,38 @@ export function computeRecords(
     if (secs > bestWeek.secs) bestWeek = { monday, secs };
   }
 
-  return { currentStreak, longestStreak, bestDay, bestWeek };
+  const [from] = active;
+  return {
+    currentStreak,
+    streakStart,
+    longestStreak,
+    bestDay,
+    bestWeek,
+    range: { from, to: previous },
+  };
+}
+
+/** "YYYY-MM-DD" as day/month, the way the Active badge writes its date; with `year`, day/month/year. */
+export function fmtDay(key: string, year = false): string {
+  return new Intl.DateTimeFormat(intlLocale("en-GB"), {
+    day: "2-digit",
+    month: "2-digit",
+    year: year ? "numeric" : undefined,
+  }).format(localDay(key));
 }
 
 /** The lines of the records badge's tooltip, also its accessible name. */
 export function recordsLines(records: LogtimeRecords): string[] {
-  // day/month, as the Active badge writes its date
-  const fmt = new Intl.DateTimeFormat(intlLocale("en-GB"), { day: "2-digit", month: "2-digit" });
-  const date = (key: string) => fmt.format(localDay(key));
   return [
     tp(records.currentStreak, "Current streak: {n} day", "Current streak: {n} days"),
     tp(records.longestStreak, "Longest streak: {n} day", "Longest streak: {n} days"),
     t("Best day: {hours} ({date})", {
       hours: fmtHours(records.bestDay.secs),
-      date: date(records.bestDay.date),
+      date: fmtDay(records.bestDay.date),
     }),
     t("Best week: {hours} (week of {date})", {
       hours: fmtHours(records.bestWeek.secs),
-      date: date(records.bestWeek.monday),
+      date: fmtDay(records.bestWeek.monday),
     }),
     // older months only count once "Load older months" has fetched them
     t("Over the days shown"),

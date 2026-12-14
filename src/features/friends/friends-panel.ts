@@ -27,7 +27,13 @@ function renderHeaderControls(state: WidgetState, onlineCount: number) {
   const primaryColor = `hsl(${preset.primary})`;
   const primaryContent = `hsl(${preset.primaryForeground})`;
 
-  return html`<div class="flex items-center gap-2 min-w-0 ml-auto">
+  // flex-wrap: with its fifth sort button the row is 278 px wide (286 with a
+  // two-digit online count), more than the header holds on a screen under
+  // about 350 px. Refresh takes a line of its own there instead of leaving
+  // the panel (24 px out at 320 px).
+  return html`<div
+    class="flex flex-wrap justify-end items-center gap-2 min-w-0 ml-auto"
+  >
     <button
       type="button"
       class="btn btn-sm px-2 shrink-0 gap-1.5 ${state.onlineOnly

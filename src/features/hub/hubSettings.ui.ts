@@ -26,13 +26,13 @@ import { WORKER_URL } from "../../core/worker.ts";
 import {
   PUSH_FAILURE_KEY,
   clearAuthFailed,
-  describeCloudFailure,
   getPushFailure,
   loginWith42,
   logoutCloud,
-  pullSettings,
   pushSettings,
 } from "../account/account.ts";
+import { reviewCloudConflict } from "../account/sync-conflict-dialog.ts";
+import { SYNC_BASE_KEY } from "../account/sync-store.ts";
 import { flushLookPublish } from "../customize/publish.ts";
 import { flushShortcuts } from "./controls/shortcuts.ts";
 import {
@@ -478,19 +478,11 @@ async function createModal(active: FeatureId[]): Promise<void> {
               ? html`<span id="hub-conflict" class="flex gap-2 hidden">
                   <button
                     type="button"
-                    id="hub-conflict-pull"
-                    class="btn btn-info btn-xs font-bold"
-                    aria-describedby="hub-push-status"
-                  >
-                    ${t("Pull")}
-                  </button>
-                  <button
-                    type="button"
-                    id="hub-conflict-push"
+                    id="hub-conflict-review"
                     class="btn btn-warning btn-xs font-bold"
                     aria-describedby="hub-push-status"
                   >
-                    ${t("Push anyway")}
+                    ${t("Compare")}
                   </button>
                 </span>`
               : ""}
@@ -682,10 +674,12 @@ const STOPS_AUTO: ReadonlySet<string> = new Set(["auth", "conflict", "daily-limi
  *   included. Reload pushes first when Auto is on and something is not
  *   pushed yet, and stays on the hub when that push fails. With Manual,
  *   closing publishes the look changes still waiting (publish.ts).
- * - A conflict (another browser pushed since this one last synced: nothing
- *   was written) shows Pull and Push anyway, whichever push got it: this
- *   hub's, or one made elsewhere on the page (a friend added). Push now
- *   asks before it pushes over it.
+ * - A conflict (another browser pushed since this one last synced, and a
+ *   setting was changed on both sides or nothing says which: nothing was
+ *   written) shows Compare, whichever push got it: this hub's, or one made
+ *   elsewhere on the page (a friend added). It opens the list of what
+ *   differs with Pull and Push anyway (sync-conflict-dialog.ts), and so does
+ *   Push now meanwhile.
  */
 async function bindCloudSync(
   shadow: ShadowRoot,
@@ -749,7 +743,7 @@ async function bindCloudSync(
     }
   };
 
-  const push = async (force = false): Promise<boolean> => {
+  const push = async (review = false): Promise<boolean> => {
     if (timer) {
       clearTimeout(timer);
       timer = null;
@@ -759,12 +753,20 @@ async function bindCloudSync(
     // file knows, and each one still gets a message
     let result: string;
     try {
-      result = await pushSettings({ force });
+      // review: after a conflict, the dialog that lists what differs and
+      // asks (sync-conflict-dialog.ts); it pushes on the student's choice
+      result = review ? await reviewCloudConflict() : await pushSettings({ force: false });
     } catch {
       result = "network";
     }
+    if (result === "cancelled") return false;
+    // settings were taken from the cloud under this page, as after a Pull
+    if (result === "applied") {
+      location.reload();
+      return true;
+    }
     reconnect?.classList.add("hidden");
-    // Push anyway can fail too (no answer): the conflict is still there
+    // the review can fail too (no answer): the conflict is still there
     if (result === "ok") conflict?.classList.add("hidden");
     else if (result === "conflict") conflict?.classList.remove("hidden");
     if (result === "ok") {
@@ -826,11 +828,9 @@ async function bindCloudSync(
   showPushNow();
   autoPushRadios.forEach((r) => r.addEventListener("change", showPushNow));
   pushNow?.addEventListener("click", async () => {
-    // over another browser's push only once the user said so
-    const force = inConflict();
-    if (force && !window.confirm(t("Replace your cloud settings with this browser's?"))) return;
+    // over another browser's push only once the user compared and said so
     pushNow.disabled = true;
-    await push(force);
+    await push(inConflict());
     pushNow.disabled = false;
   });
 
@@ -838,23 +838,11 @@ async function bindCloudSync(
   // published) before the hub opened.
   if (conflict && (await getPushFailure())?.reason === "conflict") showConflict(true);
 
-  shadow.querySelector("#hub-conflict-push")?.addEventListener("click", async (e) => {
+  shadow.querySelector("#hub-conflict-review")?.addEventListener("click", async (e) => {
     const button = e.currentTarget as HTMLButtonElement;
     button.disabled = true;
     await push(true);
     button.disabled = false;
-  });
-  shadow.querySelector("#hub-conflict-pull")?.addEventListener("click", async (e) => {
-    if (!window.confirm(t("Overwrite current local settings with cloud backup?"))) return;
-    const button = e.currentTarget as HTMLButtonElement;
-    button.disabled = true;
-    const result = await pullSettings();
-    button.disabled = false;
-    if (result.ok) {
-      location.reload();
-      return;
-    }
-    showPushStatus(describeCloudFailure(result.reason), false);
   });
 
   chrome.storage.onChanged?.addListener((changed, area) => {
@@ -866,10 +854,14 @@ async function bindCloudSync(
       if (failure?.reason === "conflict") showConflict(true);
       else if (!failure) showConflict(false);
     }
+    // Settings written with the copy of the last sync were taken from the
+    // cloud (a merge, a pull): the page may need a reload for them, but they
+    // are not changes this hub has to push.
+    const fromCloud = SYNC_BASE_KEY in changed;
     for (const key of Object.keys(changed)) {
       if (!isUserSetting(key)) continue;
       if (!isLiveKey(key)) markReloadNeeded();
-      if (CLOUD_SYNC_KEYS.includes(key as never)) {
+      if (!fromCloud && CLOUD_SYNC_KEYS.includes(key as never)) {
         dirty = true;
         changes++;
         // after a lapsed sign-in every push fails the same way until the

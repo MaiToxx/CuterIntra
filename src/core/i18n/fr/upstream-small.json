@@ -1,0 +1,8 @@
+{
+  "Hide leading zero on level": "Masquer le zéro devant le niveau",
+  "Shows a single-digit level without its leading zero, a little bigger: \"07\" reads as \"7\".": "Affiche un niveau à un chiffre sans son zéro initial, un peu plus grand : « 07 » devient « 7 ».",
+  "Switch back to v2?": "Revenir à la v2 ?",
+  "This takes you back to the old v2 profile. Cuter Intra is designed for v3: its features do not show on v2.": "Tu vas revenir à l’ancien profil v2. Cuter Intra est conçu pour la v3 : ses fonctionnalités ne s’affichent pas sur la v2.",
+  "Switch to v2": "Revenir à la v2",
+  "Stay on v3": "Rester sur la v3"
+}

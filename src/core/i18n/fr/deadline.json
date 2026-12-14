@@ -1,0 +1,11 @@
+{
+  "{n} day left": "{n} jour restant",
+  "{n} days left": "{n} jours restants",
+  "Blackhole": "Blackhole",
+  "Last milestone deadline": "Dernière date limite du milestone",
+  "Milestone deadline": "Date limite du milestone",
+  "Deadline instead of Pace": "Date limite à la place du Pace",
+  "Shows the deadline the Intra gives in large type in place of the Pace widget, on your dashboard and on other profiles. Works without the cloud account.": "Affiche en grand la date limite donnée par l’Intra à la place du widget Pace, sur ton tableau de bord et sur les autres profils. Fonctionne sans le compte cloud.",
+  "Days left under the deadline": "Jours restants sous la date limite",
+  "Adds the number of days left under the date.": "Ajoute le nombre de jours restants sous la date."
+}

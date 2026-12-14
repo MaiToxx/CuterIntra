@@ -82,8 +82,8 @@ export const PROFILE_PUB_KEYS = [
 const join = (...lists: readonly (readonly ConfigKey[])[]): ConfigKey[] => lists.flat();
 
 /**
- * Uploaded by syncToCloud() and the only keys applyCloudSettings() writes back
- * (features/account). A key left out never leaves this device.
+ * Uploaded by syncToCloud() and the only keys a pull writes back
+ * (takeFromCloud() in features/account). A key left out never leaves this device.
  */
 export const CLOUD_SYNC_KEYS: ConfigKey[] = /* @__PURE__ */ join(
   [
@@ -120,6 +120,8 @@ export const CLOUD_SYNC_KEYS: ConfigKey[] = /* @__PURE__ */ join(
     "PROFILE_SHOW_ROULETTE_HISTORY",
     "PROFILE_SHOW_CAMPUS",
     "PROFILE_SHOW_BLACKHOLE",
+    "PROFILE_DEADLINE_CARD",
+    "PROFILE_DEADLINE_COUNTDOWN",
     "PROFILE_SHOW_EVENT_ATTENDEES",
     "PROFILE_MARKS_SORT_ORDER",
     "PROFILE_PROJECTS_SORT",
@@ -127,6 +129,7 @@ export const CLOUD_SYNC_KEYS: ConfigKey[] = /* @__PURE__ */ join(
     "PROFILE_SHOW_ACHIEVEMENTS",
     "PROFILE_SHOW_EVALUATIONS",
     "PROFILE_USE_MODERN_INFO_CARD",
+    "PROFILE_LEVEL_NO_PADDING",
   ],
   VISUAL_AVATAR_KEYS,
   [
@@ -152,6 +155,7 @@ export const CLOUD_SYNC_KEYS: ConfigKey[] = /* @__PURE__ */ join(
     "PERF_PAUSE_HIDDEN",
     "PERF_PRECONNECT",
     "TRACKER_MODE",
+    "PROJECT_PAGE_HELPERS",
     "CUSTOM_ACCENT_ENABLED",
     "CUSTOM_ACCENT_COLOR",
     "CUSTOM_FONT",

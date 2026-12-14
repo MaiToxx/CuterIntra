@@ -8,15 +8,29 @@ import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import type { FriendData } from "./friends-types.ts";
 import { svgIcon } from "./friends-format.ts";
 import { msg, t } from "../../core/i18n/i18n.ts";
-import USER_SVG from "../../assets/svg/user-lucide.svg?raw";
+import SORT_AZ_SVG from "../../assets/svg/sort-az.svg?raw";
+import SORT_ZA_SVG from "../../assets/svg/sort-za.svg?raw";
 import STAR_SVG from "../../assets/svg/star-lucide.svg?raw";
 import WALLET_SVG from "../../assets/svg/wallet.svg?raw";
 import EVAL_SVG from "../../assets/svg/eval.svg?raw";
+import CLOCK_SVG from "../../assets/svg/clock.svg?raw";
 
-export type SortMode = "name" | "level" | "wallet" | "correction";
+/**
+ * FRIENDS_SORT_MODE is synced, so a build receives modes it does not know:
+ * "recent" (last connected) reaches the builds from before it. Such a build
+ * sorts by level and keeps the stored value (loadInitialData in
+ * friends-widget-state.ts); so must this one with a mode added later.
+ */
+export type SortMode = "name" | "level" | "wallet" | "correction" | "recent";
 export type SortDir = "asc" | "desc";
 
-export const SORT_MODES: SortMode[] = ["name", "level", "wallet", "correction"];
+export const SORT_MODES: SortMode[] = [
+  "name",
+  "level",
+  "wallet",
+  "correction",
+  "recent",
+];
 
 /** Direction a mode starts in when its button is pressed for the first time. */
 const SORT_DEFAULTS: Record<SortMode, SortDir> = {
@@ -24,14 +38,26 @@ const SORT_DEFAULTS: Record<SortMode, SortDir> = {
   level: "desc",
   wallet: "desc",
   correction: "desc",
+  recent: "desc",
 };
 
-const SORT_ICONS: Record<SortMode, string> = {
-  name: USER_SVG,
+/** The name sort has two icons, see sortIcon(). */
+const SORT_ICONS: Record<Exclude<SortMode, "name">, string> = {
   level: STAR_SVG,
   wallet: WALLET_SVG,
   correction: EVAL_SVG,
+  // the file has no fill of its own (the cluster map colours it in CSS)
+  recent: CLOCK_SVG.replace("<svg", '<svg fill="currentColor"'),
 };
+
+/**
+ * A mode's icon. The name sort shows its direction, A-Z or Z-A: A-Z while
+ * another mode is active, since that is what pressing it gives.
+ */
+function sortIcon(mode: SortMode, active: boolean, dir: SortDir): string {
+  if (mode !== "name") return SORT_ICONS[mode];
+  return active && dir === "desc" ? SORT_ZA_SVG : SORT_AZ_SVG;
+}
 
 /** Marked with msg(), translated with t() where shown. Wallet stays Wallet. */
 const SORT_LABELS: Record<SortMode, string> = {
@@ -39,6 +65,7 @@ const SORT_LABELS: Record<SortMode, string> = {
   level: msg("Level"),
   wallet: "Wallet",
   correction: msg("Evaluation"),
+  recent: msg("Last connected"),
 };
 
 /** The tooltip of a sort button: its label, and the direction when active. */
@@ -48,6 +75,15 @@ function sortTip(mode: SortMode, active: boolean, dir: SortDir): string {
   return dir === "asc"
     ? t("{label} (ascending)", { label })
     : t("{label} (descending)", { label });
+}
+
+/**
+ * When a friend was last connected: now for one who is online, else the last
+ * time a load saw them online, null when none did. An online friend's own
+ * stamp is not used: it is the load before this one, or nothing yet.
+ */
+function lastConnected(friend: FriendData): number | null {
+  return friend.isOnline ? Infinity : (friend.lastOnlineTimestamp ?? null);
 }
 
 export function sortFriends(
@@ -71,6 +107,18 @@ export function sortFriends(
       break;
     case "correction":
       sorted.sort((a, b) => (b.correctionPoints - a.correctionPoints) * dirMul);
+      break;
+    case "recent":
+      // Never seen online stays last in both directions. Friends who tie
+      // (everyone online, everyone never seen) are in A-Z order.
+      sorted.sort((a, b) => {
+        const at = lastConnected(a);
+        const bt = lastConnected(b);
+        if (at === bt) return a.login.localeCompare(b.login);
+        if (at === null) return 1;
+        if (bt === null) return -1;
+        return (bt - at) * dirMul;
+      });
       break;
   }
   return sorted;
@@ -119,7 +167,7 @@ export function renderSortControl(
           >
             <span
               class="w-4 h-4 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-              >${unsafeHTML(svgIcon(SORT_ICONS[m]))}</span
+              >${unsafeHTML(svgIcon(sortIcon(m, current === m, dir)))}</span
             >
           </button>
         `,

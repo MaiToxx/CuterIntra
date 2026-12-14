@@ -1,5 +1,17 @@
-import { BetterIntraConfig, getConfig, CLOUD_SYNC_KEYS } from "../../core/config.ts";
+import {
+  BetterIntraConfig,
+  getConfig,
+  CLOUD_SYNC_KEYS,
+  CONFIG_DEFAULT,
+} from "../../core/config.ts";
 import type { VisualUrls } from "../profile/header/visuals-types.ts";
+import { mergeSettings, sameValue, type Merge, type Settings } from "./sync-merge.ts";
+import {
+  PULL_BACKUP_KEY,
+  SYNC_BASE_KEY,
+  keepPullBackup,
+  syncedOnly,
+} from "./sync-store.ts";
 import { hashLogin } from "../../core/crypto.ts";
 import { showConfirmDialog } from "../../core/dom/confirm-dialog.ts";
 import { AUTH_FLOW_TTL_MS, markAuthFlowPending } from "./auth-callback.ts";
@@ -309,9 +321,78 @@ async function revIfKnown(): Promise<number | null> {
  * wins: another tab may have stored a newer one meanwhile, and going back to
  * an older revision would make this browser's next push refuse itself.
  */
-async function rememberRev(rev: number, exact = false): Promise<void> {
+async function rememberRev(
+  rev: number,
+  exact = false,
+  cloud?: Settings | null,
+): Promise<void> {
   const next = exact ? rev : Math.max(rev, await knownRev());
-  await chrome.storage.local.set({ [REV_KEY]: next });
+  await chrome.storage.local.set({
+    [REV_KEY]: next,
+    // `cloud`: the synced settings the cloud holds at `rev`, kept with it for
+    // the next conflict (SYNC_BASE_KEY). In the same write as the revision,
+    // and only for the revision kept: another tab's newer one has its own.
+    ...(cloud && next === rev
+      ? { [SYNC_BASE_KEY]: { rev, settings: syncedOnly(cloud) } }
+      : {}),
+  });
+}
+
+/**
+ * The synced settings as the cloud held them when this browser last pushed
+ * or pulled, or null when it has no copy for the revision it knows (it has
+ * not synced since it got this code, another tab moved the revision, the
+ * student declined "Restore your settings?"). A setting the copy does not
+ * hold did not exist then: every browser read its default.
+ */
+async function syncBase(): Promise<Settings | null> {
+  const store = await chrome.storage.local.get([REV_KEY, SYNC_BASE_KEY]);
+  const base = store[SYNC_BASE_KEY] as { rev?: unknown; settings?: unknown } | undefined;
+  if (!base || typeof base.rev !== "number" || base.rev !== store[REV_KEY]) return null;
+  if (!base.settings || typeof base.settings !== "object") return null;
+  return { ...CONFIG_DEFAULT, ...(base.settings as Settings) };
+}
+
+/** This browser's synced settings, as a push sends them. */
+async function localSyncSettings(): Promise<Settings> {
+  const settings: Settings = {};
+  for (const key of CLOUD_SYNC_KEYS) settings[key] = await getConfig(key);
+  return settings;
+}
+
+/**
+ * Writes the cloud's values of `keys` over this browser's, with the cloud's
+ * revision and the copy of what it holds (SYNC_BASE_KEY) in the same write:
+ * one storage event, by which the hub tells a sync from an edit. Only synced
+ * settings are written (the callers pass keys of CLOUD_SYNC_KEYS), never one
+ * the cloud does not hold, nor a malformed value (another build, a
+ * hand-edited push): a backup import refuses those too, and getConfig would
+ * throw on them.
+ * @param backup An explicit pull: what it replaces is first kept under
+ *   PULL_BACKUP_KEY (not when it replaces nothing: the last backup stays).
+ * @returns Whether a setting of this browser changed.
+ */
+async function takeFromCloud(
+  cloud: Settings,
+  rev: number | null,
+  keys: readonly string[],
+  backup = false,
+): Promise<boolean> {
+  const local = await localSyncSettings();
+  const values: Settings = {};
+  for (const key of keys) {
+    const value = cloud[key];
+    if (value === undefined || !isValidStoredValue(key, value)) continue;
+    if (!sameValue(local[key], value)) values[key] = value;
+  }
+  const changed = Object.keys(values).length > 0;
+  if (backup && changed) await keepPullBackup(local);
+  if (rev !== null) {
+    values[REV_KEY] = rev;
+    values[SYNC_BASE_KEY] = { rev, settings: syncedOnly(cloud) };
+  }
+  if (changed || rev !== null) await chrome.storage.local.set(values);
+  return changed;
 }
 
 /** Whether two times (ms) fall on the same UTC day: the worker's write budget is per UTC day. */
@@ -602,10 +683,7 @@ async function pushEverything(force: boolean): Promise<PushResult> {
   const auth = await cloudCredentials();
   if (!auth) return "auth";
 
-  const settings: Partial<BetterIntraConfig> = {};
-  for (const key of CLOUD_SYNC_KEYS) {
-    (settings as Record<string, unknown>)[key] = await getConfig(key);
-  }
+  let settings = await localSyncSettings();
 
   let baseRev = force ? null : await revIfKnown();
   const post = () =>
@@ -626,17 +704,28 @@ async function pushEverything(force: boolean): Promise<PushResult> {
       res = await post();
     }
   }
+  // Another browser pushed. When it and this one changed different settings
+  // since the last sync, its changes are taken and the push goes again, once,
+  // over the revision just read: nothing is lost on either side. A setting
+  // changed on both sides, or no copy of the last sync, and the conflict
+  // stands: nothing is written anywhere until the student chooses.
+  if (res.error === "conflict" && baseRev !== null && (await mergeFromCloud())) {
+    settings = await localSyncSettings();
+    baseRev = await revIfKnown();
+    res = await post();
+  }
   if (res.ok) {
     await chrome.storage.local.set({ LAST_CLOUD_SYNC: Date.now() });
     const rev = revIn(res);
     // A no-op answers the stored revision, which may be older than baseRev
     // (this browser's last write, read back stale): never step back.
-    if (rev !== null) await rememberRev(Math.max(rev, baseRev ?? 0));
+    // Either way the cloud now holds `settings`: kept for the next conflict.
+    if (rev !== null) await rememberRev(Math.max(rev, baseRev ?? 0), false, settings);
     else if (baseRev === null) {
       // Without baseRev the worker answers the text "Saved", no revision:
       // ask for it, or the next push would be refused over this very write.
       const meta = await fetchPrivateSettings({ meta: true });
-      if (meta.ok && meta.rev !== null) await rememberRev(meta.rev);
+      if (meta.ok && meta.rev !== null) await rememberRev(meta.rev, false, settings);
     }
     await clearPushFailure();
     return "ok";
@@ -674,13 +763,97 @@ export function pushPartial(settings: Record<string, unknown>): Promise<PushResu
       res = await workerFetch(PRIVATE_SETTINGS, { method: "POST", auth, body: { settings } });
     } else {
       const rev = revIn(res);
-      if (res.ok && rev !== null) await rememberRev(Math.max(rev, baseRev));
+      if (res.ok && rev !== null) {
+        // the copy of the last sync follows the revision: the cloud now holds
+        // these keys too (read before the revision moves, it counts for it)
+        const base = await syncBase();
+        await rememberRev(Math.max(rev, baseRev), false, base && { ...base, ...settings });
+      }
     }
     if (res.ok) return "ok";
     const reason = await privateFailure(res);
     await recordPushFailure(reason, res);
     return reason;
   });
+}
+
+/** What diffWithCloud() read and found. */
+export interface CloudDiff {
+  /** The cloud copy and its revision. */
+  cloud: Settings;
+  rev: number | null;
+  /** This browser's synced settings. */
+  local: Settings;
+  /**
+   * False when this browser has no copy of the last sync: nothing says who
+   * changed what, and every setting that differs is in `merge.conflicts`.
+   */
+  hasBase: boolean;
+  merge: Merge;
+}
+
+/**
+ * Reads the cloud copy and sorts what differs from this browser's settings
+ * (sync-merge.ts): one GET, nothing written.
+ */
+export async function diffWithCloud(): Promise<CloudDiff | CloudFailure> {
+  const result = await fetchPrivateSettings();
+  if (!result.ok) return result.reason;
+  const base = await syncBase();
+  const local = await localSyncSettings();
+  const cloud = result.settings as Settings;
+  const merge = mergeSettings(base, local, cloud, CLOUD_SYNC_KEYS);
+  // The hash of the calendar this browser last uploaded (calendar-sync.ts)
+  // is each browser's own bookkeeping, not a choice: this browser's stays.
+  merge.conflicts = merge.conflicts.filter((key) => key !== "CALENDAR_EVENTS_HASH");
+  return { cloud, rev: result.rev, local, hasBase: base !== null, merge };
+}
+
+/**
+ * After a refused push: takes the cloud's changes when none of them is on a
+ * setting this browser changed too. Never without a copy of the last sync:
+ * a browser that has none behaves as it always did.
+ * @returns Whether the push can go again.
+ */
+async function mergeFromCloud(): Promise<boolean> {
+  if (!(await syncBase())) return false;
+  const diff = await diffWithCloud();
+  if (typeof diff === "string" || diff.rev === null || diff.merge.conflicts.length) return false;
+  await takeFromCloud(diff.cloud, diff.rev, diff.merge.take);
+  return true;
+}
+
+/**
+ * Settles what diffWithCloud() found, on the student's choice for the
+ * settings in conflict: "pull" takes the cloud's values (this browser's
+ * settings are first kept under PULL_BACKUP_KEY), "push" keeps this
+ * browser's and sends them. With a copy of the last sync, the settings only
+ * the cloud changed are taken either way and those only this browser changed
+ * are pushed either way; without one, "pull" takes the whole cloud copy and
+ * "push" sends every setting, as Pull and Push anyway always did.
+ *
+ * The push names the revision just read instead of going without a check: a
+ * third browser pushing meanwhile is a new conflict, not an overwrite.
+ * @returns "applied" when it went through and settings of this browser
+ *   changed (the caller reloads the page), else how the push went.
+ */
+export async function settleWithCloud(
+  diff: CloudDiff,
+  choice: "pull" | "push",
+): Promise<PushResult | "applied"> {
+  const { merge } = diff;
+  const pull = choice === "pull";
+  const keys = !pull
+    ? merge.take
+    : diff.hasBase
+      ? [...merge.take, ...merge.conflicts]
+      : CLOUD_SYNC_KEYS;
+  const applied = await takeFromCloud(diff.cloud, diff.rev, keys, pull);
+  await settleConflict();
+  // after a pull there is something to send only when this browser changed
+  // settings the cloud did not
+  const result = pull && !merge.keep.length ? "ok" : await pushSettings();
+  return result === "ok" && applied ? "applied" : result;
 }
 
 /**
@@ -898,6 +1071,10 @@ export async function logoutCloud(): Promise<boolean> {
     PUSH_FAILURE_KEY,
     REV_KEY,
     LOOK_PENDING_KEY,
+    // the copies of the synced settings the sync keeps (sync-store.ts): the
+    // settings themselves stay, as before, but not a second copy of them
+    SYNC_BASE_KEY,
+    PULL_BACKUP_KEY,
   ]);
   return true;
 }
@@ -926,6 +1103,8 @@ export async function wipeAllCloudData(): Promise<boolean> {
       PUSH_FAILURE_KEY,
       REV_KEY,
       LOOK_PENDING_KEY,
+      SYNC_BASE_KEY,
+      PULL_BACKUP_KEY,
       "CALENDAR_SYNC_TOKEN",
       "CALENDAR_EVENTS_HASH",
       // upload-cleanup.ts's deletes still to do: the wipe deleted every
@@ -941,43 +1120,19 @@ export async function wipeAllCloudData(): Promise<boolean> {
 }
 
 /**
- * Applies a set of settings from the cloud to the local storage.
- * @param cloudData A partial configuration object from the cloud.
- */
-export async function applyCloudSettings(
-  cloudData: Partial<BetterIntraConfig>,
-): Promise<void> {
-  const dataToSave: Partial<BetterIntraConfig> = {};
-
-  for (const key of CLOUD_SYNC_KEYS) {
-    if (!(key in cloudData)) continue;
-    const value = (cloudData as Record<string, unknown>)[key];
-    // A malformed cloud copy (another build, a hand-edited push) must not
-    // store what a backup import refuses: getConfig would throw on it.
-    if (!isValidStoredValue(key, value)) continue;
-    (dataToSave as Record<string, unknown>)[key] = value;
-  }
-
-  if (Object.keys(dataToSave).length > 0) {
-    await chrome.storage.local.set(dataToSave as Record<string, unknown>);
-  }
-}
-
-/**
  * Pull: replaces this browser's synced settings with the cloud copy (when it
  * holds anything) and takes its revision, so the next push is no longer
  * refused as a conflict. The caller reloads the page. A conflict recorded
- * for the popup and the hub is settled by it.
+ * for the popup and the hub is settled by it. The settings it replaces are
+ * kept first (PULL_BACKUP_KEY, "Undo last pull" in the hub).
  */
 export async function pullSettings(): Promise<PrivateSettingsResult> {
   const result = await fetchPrivateSettings();
   if (!result.ok) return result;
-  if (hasCloudData(result.settings)) {
-    await clearAuthFailed();
-    await applyCloudSettings(result.settings);
-    await chrome.storage.local.set({ LAST_CLOUD_SYNC: Date.now() });
-  }
-  if (result.rev !== null) await rememberRev(result.rev, true);
+  const some = hasCloudData(result.settings);
+  if (some) await clearAuthFailed();
+  await takeFromCloud(result.settings as Settings, result.rev, some ? CLOUD_SYNC_KEYS : [], true);
+  if (some) await chrome.storage.local.set({ LAST_CLOUD_SYNC: Date.now() });
   await settleConflict();
   return result;
 }
@@ -1026,7 +1181,7 @@ export async function maybePromptRestore(): Promise<void> {
   // anyway) instead of replacing the backup with this browser's defaults.
   // Removing it made that push go without baseRev, which the worker accepts.
   if (!hasCloudData(settings)) {
-    if (rev !== null) await rememberRev(rev, true);
+    if (rev !== null) await rememberRev(rev, true, settings as Settings);
     await chrome.storage.local.remove(RESTORE_PENDING_KEY);
     return;
   }
@@ -1043,10 +1198,12 @@ export async function maybePromptRestore(): Promise<void> {
   if (!still[RESTORE_PENDING_KEY]) return;
   await chrome.storage.local.remove(RESTORE_PENDING_KEY);
   if (restore) {
-    await applyCloudSettings(settings);
-    if (rev !== null) await rememberRev(rev, true);
+    // a pull like the Pull button's: what this browser held is kept first
+    await takeFromCloud(settings as Settings, rev, CLOUD_SYNC_KEYS, true);
     window.location.reload();
   } else {
     await chrome.storage.local.set({ [REV_KEY]: 0 });
+    // no copy of a last sync either: the push that asks compares nothing
+    await chrome.storage.local.remove(SYNC_BASE_KEY);
   }
 }

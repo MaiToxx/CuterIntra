@@ -85,6 +85,8 @@ The worker is deployed at `betterintra-remake.maitox.workers.dev`. Besides it an
 * **Campus card** — on your dashboard: your next exam with a countdown and whether you are registered; signed in ☁️, your coalitions' standings and a graph of your correction points over 90 days.
 * **TIG reminders** — **+ TIG** in the header of your logtime calendar, or *Add a TIG* in your dashboard's Agenda: the date, the hours and a note. It shows above your events (with *Today* or *Tomorrow*), on its day of the logtime calendar, and in your calendar link with a reminder the day before. Typed in by hand: the 42 API does not let a student's application read TIGs.
 * **Blackhole date ☁️** — the days left before your blackhole, under the Pace ring of your dashboard (the Intra hides it once you are on the Pace system); the exact date shows on hover.
+* **Deadline instead of Pace** — optional: the deadline the Intra writes in the Pace widget, in large type with the days left, on any profile and without an account.
+* **Project page helpers** — optional, experimental: on projects.intra.42.fr, the moulinette's output as chips with failures grouped by reason, and the evaluators' pictures and marks in a team's header.
 * **Who's going ☁️** — a link on each event of your dashboard's Agenda, and a list on the page of an event: see who is registered (login, name, picture), your friends first (the Intra only shows a count). Events of your own campus only, exams left out, the first 300 people.
 * **Correction stats** — monthly evaluations as a corrector: total, failures, success rate (rebuilt from the Intra pages, no sign-in needed); signed in ☁️, your own come from the 42 API in a request or two, with the Outstanding flags you received and gave.
 * **Moulinette robots** — the moulinette image on corrected pages becomes a robot (broken when failed).
@@ -125,7 +127,7 @@ A **Customize** tab in the hub restyles every Intra page live, and syncs with yo
 
 * **Monthly calendar** with weekly totals, a **heatmap** view of the whole history and a **compact** view of past months.
 * **Goal tracking** (default 140 h), daily average, last-active label, remaining hours on hover.
-* **Streak and records** — your days in a row next to the Active badge, with your longest streak, best day and best week (over the days shown) in its tooltip; *Show streak* turns it off.
+* **Streak and records** — your days in a row next to the Active badge (a weekend off does not break it); click it for your longest streak, best day and best week.
 * **Emoji mode** — pick an emoji, give it a value, track monthly "earnings" with a cap.
 * **Custom colours** and rainbow palettes; calendar events overlaid on the days.
 * **Load older months ☁️** — on your own profile, your whole logtime history, not only the months the Intra loads.
@@ -138,7 +140,7 @@ The **Calendar** tab of the hub generates a private `.ics` link (with a QR code 
 
 * **Chair direction markers** on the cluster map, a **cluster picker**, a **default cluster**, open profiles in a new tab.
 * **Live cluster map** (from the **Clusters** button in the Intra sidebar or the profile quick links): seat occupancy with avatars, taken/total badges, Wi-Fi tab, zoom, room tabs, campus selector and clock. The sidebar button shows up on every campus as soon as the extension has detected yours (it used to appear on the Belgium campus only). Mulhouse cluster data is in [campuses/mulhouse.json](campuses/mulhouse.json); other campuses are available too.
-* **Active list** — everyone logged in on the map with their seat (click it to see that seat in its cluster) and a search box by login.
+* **Active list** — filtered by all, seats, Wi-Fi or friends; everyone logged in on the map with their seat (click it to see that seat in its cluster) and a search box by login.
 
 ### 🔗 Shortcuts
 

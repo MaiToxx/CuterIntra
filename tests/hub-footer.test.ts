@@ -27,6 +27,13 @@ const account = {
 };
 vi.mock("../src/features/account/account.ts", () => account);
 
+// The review of a conflict (what differs, the dialog, what the answer
+// settles) has its own tests: the footer only opens it and reads how it ended.
+const review = vi.hoisted(() => ({
+  reviewCloudConflict: vi.fn(async (): Promise<string> => "ok"),
+}));
+vi.mock("../src/features/account/sync-conflict-dialog.ts", () => review);
+
 const publish = vi.hoisted(() => ({ flushLookPublish: vi.fn(async () => {}) }));
 vi.mock("../src/features/customize/publish.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/features/customize/publish.ts")>()),
@@ -122,6 +129,8 @@ beforeEach(async () => {
   account.getPushFailure.mockImplementation(async () => null);
   account.pullSettings.mockReset();
   account.pullSettings.mockImplementation(async () => ({ ok: true }));
+  review.reviewCloudConflict.mockReset();
+  review.reviewCloudConflict.mockImplementation(async () => "ok");
   publish.flushLookPublish.mockClear();
 });
 
@@ -535,7 +544,7 @@ describe("conflicts and the day's limit", () => {
   }
   const conflictBox = (shadow: ShadowRoot) => shadow.querySelector<HTMLElement>("#hub-conflict")!;
 
-  it("a conflict shows Pull and Push anyway, is not retried, and stops Auto", async () => {
+  it("a conflict shows Compare, is not retried, and stops Auto", async () => {
     account.pushSettings.mockImplementation(async () => "conflict");
     const { dialog, shadow } = await openSignedIn(true);
     expect(conflictBox(shadow).classList.contains("hidden")).toBe(true);
@@ -544,6 +553,11 @@ describe("conflicts and the day's limit", () => {
     await vi.advanceTimersByTimeAsync(AUTO_PUSH_DELAY_MS + 100);
     expect(account.pushSettings).toHaveBeenCalledTimes(1);
     expect(conflictBox(shadow).classList.contains("hidden")).toBe(false);
+    // one way in, to the list of what differs: no Pull or Push anyway in the blind
+    expect([...conflictBox(shadow).querySelectorAll("button")].map((b) => b.textContent!.trim())).toEqual([
+      "Compare",
+    ]);
+    expect(review.reviewCloudConflict).not.toHaveBeenCalled();
     expect(shadow.querySelector("#hub-push-status")!.textContent).toMatch(/^Not pushed.*another browser/);
     // neither a retry nor a push per change: each would be refused the same way
     storageChanged({ LOGTIME_GOAL_HOURS: 110 });
@@ -553,31 +567,48 @@ describe("conflicts and the day's limit", () => {
     expect(account.pushSettings).toHaveBeenCalledTimes(1);
   });
 
-  it("Push anyway pushes without the check and puts the buttons away", async () => {
+  it("Compare opens the review; cancelled it changes nothing, settled it puts the button away", async () => {
     account.pushSettings.mockImplementationOnce(async () => "conflict");
     const { shadow } = await openSignedIn();
+    const status = () => shadow.querySelector("#hub-push-status")!.textContent;
+    const compare = () => shadow.querySelector<HTMLButtonElement>("#hub-conflict-review")!;
     shadow.querySelector<HTMLButtonElement>("#hub-push-now")!.click();
     await vi.waitFor(() => expect(conflictBox(shadow).classList.contains("hidden")).toBe(false));
     expect(account.pushSettings).toHaveBeenLastCalledWith({ force: false });
-    shadow.querySelector<HTMLButtonElement>("#hub-conflict-push")!.click();
-    await vi.waitFor(() => expect(account.pushSettings).toHaveBeenCalledTimes(2));
-    expect(account.pushSettings).toHaveBeenLastCalledWith({ force: true });
+
+    review.reviewCloudConflict.mockImplementationOnce(async () => "cancelled");
+    compare().click();
+    await vi.waitFor(() => expect(review.reviewCloudConflict).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(conflictBox(shadow).classList.contains("hidden")).toBe(false);
+    expect(status()).toMatch(/^Not pushed.*another browser/);
+    expect(compare().disabled).toBe(false);
+
+    // the review pushed what the student chose: the hub itself never pushes
+    // over another browser's copy
+    compare().click();
     await vi.waitFor(() => expect(conflictBox(shadow).classList.contains("hidden")).toBe(true));
-    expect(shadow.querySelector("#hub-push-status")!.textContent).toMatch(/Pushed/);
+    expect(review.reviewCloudConflict).toHaveBeenCalledTimes(2);
+    expect(account.pushSettings).toHaveBeenCalledTimes(1);
+    expect(status()).toMatch(/Pushed/);
+    expect(reload).not.toHaveBeenCalled();
   });
 
-  it("a conflict recorded before the hub opened (a friend added) shows at once; Push now asks first", async () => {
+  it("a conflict recorded before the hub opened (a friend added) shows at once; Push now opens the review instead of pushing", async () => {
     account.getPushFailure.mockImplementation(async () => ({ reason: "conflict" }));
     const { shadow } = await openSignedIn();
     expect(conflictBox(shadow).classList.contains("hidden")).toBe(false);
-    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
-    shadow.querySelector<HTMLButtonElement>("#hub-push-now")!.click();
+    const ask = vi.spyOn(window, "confirm");
+    review.reviewCloudConflict.mockImplementationOnce(async () => "cancelled");
+    const pushNow = shadow.querySelector<HTMLButtonElement>("#hub-push-now")!;
+    pushNow.click();
+    await vi.waitFor(() => expect(review.reviewCloudConflict).toHaveBeenCalledTimes(1));
     await settle();
-    expect(ask).toHaveBeenCalledTimes(1);
+    // no blind "Replace your cloud settings?" any more, and no push without a choice
+    expect(ask).not.toHaveBeenCalled();
     expect(account.pushSettings).not.toHaveBeenCalled();
-    ask.mockReturnValueOnce(true);
-    shadow.querySelector<HTMLButtonElement>("#hub-push-now")!.click();
-    await vi.waitFor(() => expect(account.pushSettings).toHaveBeenCalledWith({ force: true }));
+    expect(pushNow.disabled).toBe(false);
+    expect(conflictBox(shadow).classList.contains("hidden")).toBe(false);
     ask.mockRestore();
   });
 
@@ -590,20 +621,43 @@ describe("conflicts and the day's limit", () => {
     expect(conflictBox(shadow).classList.contains("hidden")).toBe(true);
   });
 
-  it("Pull asks, pulls and reloads; a failed pull says why and stays", async () => {
+  it("a review that took settings from the cloud reloads; one that cannot read the cloud says why and stays", async () => {
     account.getPushFailure.mockImplementation(async () => ({ reason: "conflict" }));
     const { shadow } = await openSignedIn();
-    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
-    account.pullSettings.mockImplementationOnce(async () => ({ ok: false, reason: "network" }));
-    shadow.querySelector<HTMLButtonElement>("#hub-conflict-pull")!.click();
+    const compare = shadow.querySelector<HTMLButtonElement>("#hub-conflict-review")!;
+    review.reviewCloudConflict.mockImplementationOnce(async () => "network");
+    compare.click();
     await vi.waitFor(() =>
-      expect(shadow.querySelector("#hub-push-status")!.textContent).toBe("failure: network"),
+      expect(shadow.querySelector("#hub-push-status")!.textContent).toMatch(/server did not answer/),
     );
     expect(reload).not.toHaveBeenCalled();
-    shadow.querySelector<HTMLButtonElement>("#hub-conflict-pull")!.click();
+    expect(conflictBox(shadow).classList.contains("hidden")).toBe(false);
+    // Pull in the dialog, or a merge that took the other browser's changes
+    review.reviewCloudConflict.mockImplementationOnce(async () => "applied");
+    compare.click();
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    expect(account.pullSettings).toHaveBeenCalledTimes(2);
-    ask.mockRestore();
+    expect(review.reviewCloudConflict).toHaveBeenCalledTimes(2);
+    // the footer neither pulls nor pushes by itself any more
+    expect(account.pullSettings).not.toHaveBeenCalled();
+    expect(account.pushSettings).not.toHaveBeenCalled();
+  });
+
+  it("settings a sync took from the cloud ask for a reload, but are not changes to push", async () => {
+    const { shadow } = await openSignedIn(true);
+    vi.useFakeTimers();
+    // one write: the cloud's values, its revision and the copy of what it holds
+    storageChanged({
+      PROFILE_USE_MODERN_INFO_CARD: false,
+      CLOUD_SETTINGS_REV: 7,
+      CLOUD_SYNC_BASE: { rev: 7, settings: { PROFILE_USE_MODERN_INFO_CARD: false } },
+    });
+    await vi.advanceTimersByTimeAsync(AUTO_PUSH_DELAY_MS + 100);
+    expect(account.pushSettings).not.toHaveBeenCalled();
+    expect(shadow.querySelector("#hub-reload-hint")!.textContent).toBe("Reload to apply");
+    // the student's own change still pushes
+    storageChanged({ PROFILE_USE_MODERN_INFO_CARD: true });
+    await vi.advanceTimersByTimeAsync(AUTO_PUSH_DELAY_MS + 100);
+    expect(account.pushSettings).toHaveBeenCalledTimes(1);
   });
 
   it("the day's limit is not retried and stops Auto", async () => {

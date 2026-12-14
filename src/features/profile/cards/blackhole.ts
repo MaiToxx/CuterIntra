@@ -11,6 +11,7 @@
 import { getConfig } from "../../../core/config.ts";
 import { intlLocale, t, tp } from "../../../core/i18n/i18n.ts";
 import { workerFetch } from "../../../core/worker.ts";
+import { DEADLINE_ID } from "./deadline.ts";
 import { ownSession } from "./evaluations-api.ts";
 
 const LINE_ID = "ft-blackhole";
@@ -74,7 +75,8 @@ export async function initBlackhole(): Promise<void> {
     });
   }
   const date = await read.date;
-  const host = ring();
+  // the deadline card hides the ring: the line goes into the card
+  const host = document.getElementById(DEADLINE_ID) ?? ring();
   if (!date || !host || document.getElementById(LINE_ID)) return;
   const days = daysUntil(date);
   if (days < 0) return;

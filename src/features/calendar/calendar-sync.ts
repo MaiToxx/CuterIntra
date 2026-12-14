@@ -15,12 +15,32 @@ interface IcsEvent {
   begin_at: string;
   end_at: string;
   location?: string;
+  /** The Intra's text about the event, shortened into the entry's description. */
+  description?: string;
   /**
    * false for a campus event you are not registered for (the "all campus
    * events" option): it gets no reminder and says so in its description.
    * Absent counts as registered, as every event of the feed used to be.
    */
   is_subscribed?: boolean;
+}
+
+/** What the feed keeps of an event's description (ported from Better Intra 1.11.0). */
+const DESCRIPTION_MAX = 600;
+/**
+ * Under the worker's 256 KB limit on the request body: a feed that would
+ * pass it is written without the descriptions instead of being refused and
+ * going stale. Measured on the JSON body, where each line break and each
+ * backslash of the file takes two more bytes.
+ */
+const BODY_ROOM_BYTES = 250 * 1024;
+
+function aboutOf(ev: IcsEvent): string {
+  if (typeof ev.description !== "string") return "";
+  const chars = [...ev.description.trim()];
+  return chars.length > DESCRIPTION_MAX
+    ? `${chars.slice(0, DESCRIPTION_MAX).join("").trimEnd()}…`
+    : chars.join("");
 }
 
 /** kind of the feed entries made from your booked evaluations. */
@@ -106,7 +126,9 @@ function computeHash(events: IcsEvent[]): string {
   for (const e of events) {
     // The registration flag only when false: a feed of registered events
     // hashes as it always did, and is not uploaded again after an update.
-    const key = `${e.id}|${e.kind}|${e.begin_at}|${e.end_at}|${e.name}|${e.location ?? ""}${e.is_subscribed === false ? "|0" : ""}`;
+    // The description likewise only when there is one.
+    const about = aboutOf(e);
+    const key = `${e.id}|${e.kind}|${e.begin_at}|${e.end_at}|${e.name}|${e.location ?? ""}${e.is_subscribed === false ? "|0" : ""}${about ? `|${about}` : ""}`;
     for (let i = 0; i < key.length; i++) {
       h = ((h << 5) - h + key.charCodeAt(i)) | 0;
     }
@@ -119,7 +141,11 @@ function computeHash(events: IcsEvent[]): string {
  * feed had none). It is not part of computeHash(): an unchanged list is
  * still not uploaded again.
  */
-export function generateIcs(events: IcsEvent[], now: Date = new Date()): string {
+export function generateIcs(
+  events: IcsEvent[],
+  now: Date = new Date(),
+  withDescriptions = true,
+): string {
   const stamp = formatIcsDate(now);
   const lines: string[] = [];
   lines.push(
@@ -153,6 +179,13 @@ export function generateIcs(events: IcsEvent[], now: Date = new Date()): string 
         ? `https://profile.intra.42.fr/exams/${ev.id}`
         : `https://profile.intra.42.fr/events/${ev.id}`;
     const registered = ev.is_subscribed !== false;
+    const description = [
+      // The feed's text is not translated: one feed serves every device.
+      registered ? "" : "Not registered (campus event)",
+      withDescriptions ? aboutOf(ev) : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
     lines.push(
       "BEGIN:VEVENT",
       isTig
@@ -166,8 +199,7 @@ export function generateIcs(events: IcsEvent[], now: Date = new Date()): string 
       `SUMMARY:${escapeIcs(ev.name)}`,
       ev.location ? `LOCATION:${escapeIcs(ev.location)}` : "",
       `URL:${url}`,
-      // The feed's text is not translated: one feed serves every device.
-      registered ? "" : "DESCRIPTION:Not registered (campus event)",
+      description ? `DESCRIPTION:${escapeIcs(description)}` : "",
       // Shown as free time: you have not said you are going.
       registered ? "" : "TRANSP:TRANSPARENT",
       ...(registered
@@ -210,7 +242,10 @@ export async function syncCalendarIcs(
   const currentHash = computeHash(events);
   if (!force && store["CALENDAR_EVENTS_HASH"] === currentHash) return;
 
-  const ics = generateIcs(events);
+  let ics = generateIcs(events);
+  if (new TextEncoder().encode(JSON.stringify({ ics })).length > BODY_ROOM_BYTES) {
+    ics = generateIcs(events, new Date(), false);
+  }
 
   // A 401 flags CLOUD_AUTH_FAILED through workerFetch: the worker keeps ten
   // sessions per login and revokes the oldest on the eleventh sign-in, and

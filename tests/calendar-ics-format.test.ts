@@ -36,6 +36,26 @@ describe("the .ics feed", () => {
     expect(ics.match(/^DTEND:20261001T160000Z$/gm)).toHaveLength(1);
   });
 
+  it("writes the event's description, shortened, and escapes its line breaks", () => {
+    const long = "Bring your laptop.\r\nRoom: B2; floor 1, " + "x".repeat(700) + "🎉";
+    const unfold = (ics: string) => ics.replace(/\r\n /g, "");
+    const ics = unfold(generateIcs([{ ...EVENT, description: long }, { ...EVENT, id: 8, description: "  " }]));
+    const lines = ics.split("\r\n").filter((l) => l.startsWith("DESCRIPTION:Bring"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(String.raw`Bring your laptop.\nRoom: B2\; floor 1\, x`);
+    expect(lines[0].endsWith("x…")).toBe(true);
+    // 600 characters kept, one more for each of the two escapes, and the ellipsis
+    expect([...lines[0]].length).toBe("DESCRIPTION:".length + 600 + 2 + 1);
+    // an empty description writes nothing, and a feed asked without them has none
+    expect(ics.match(/^DESCRIPTION:Bring/gm)).toHaveLength(1);
+    expect(generateIcs([{ ...EVENT, description: long }], new Date(), false)).not.toContain("DESCRIPTION:Bring");
+  });
+
+  it("puts the description after the note of an event you are not registered for", () => {
+    const ics = generateIcs([{ ...EVENT, is_subscribed: false, description: "Open to all." }]).replace(/\r\n /g, "");
+    expect(ics).toContain("DESCRIPTION:Not registered (campus event)\\n\\nOpen to all.");
+  });
+
   it("folds long lines at 75 octets, and unfolding gives the text back", () => {
     const ics = generateIcs([EVENT]);
     for (const line of ics.split("\r\n")) expect(bytes(line)).toBeLessThanOrEqual(75);

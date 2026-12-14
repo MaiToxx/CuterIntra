@@ -6,21 +6,31 @@ import { t } from "../../core/i18n/i18n.ts";
 const DIALOG_ID = "ft-confirm-dialog";
 
 interface ConfirmDialogOptions {
+  /** The heading, and the dialog's name: "Restore cloud settings" when left out. */
+  title?: string;
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Confirming is the risky answer: it gets the red button, cancelling a plain one. */
+  danger?: boolean;
 }
 
 export async function showConfirmDialog(
   options: ConfirmDialogOptions,
 ): Promise<boolean> {
-  const { message, confirmLabel = t("Confirm"), cancelLabel = t("Cancel") } = options;
+  const {
+    title = t("Restore cloud settings"),
+    message,
+    confirmLabel = t("Confirm"),
+    cancelLabel = t("Cancel"),
+    danger,
+  } = options;
 
   document.getElementById(DIALOG_ID)?.remove();
 
   const dialog = document.createElement("dialog");
   dialog.id = DIALOG_ID;
-  dialog.setAttribute("aria-label", t("Restore cloud settings"));
+  dialog.setAttribute("aria-label", title);
   dialog.className = "bg-transparent backdrop:bg-black/50";
   dialog.style.padding = "0";
   dialog.style.border = "none";
@@ -68,15 +78,18 @@ export async function showConfirmDialog(
           />
         </svg>
         <div class="flex flex-col gap-1 text-left">
-          <h3 class="font-bold text-base">${t("Restore cloud settings")}</h3>
+          <h3 class="font-bold text-base">${title}</h3>
           <p class="text-sm opacity-80">${message}</p>
         </div>
         <div class="flex gap-2 mt-2">
-          <button class="btn btn-sm btn-error" @click="${() => resolve(false)}">
+          <button
+            class="btn btn-sm ${danger ? "btn-ghost" : "btn-error"}"
+            @click="${() => resolve(false)}"
+          >
             ${cancelLabel}
           </button>
           <button
-            class="btn btn-sm btn-success font-bold"
+            class="btn btn-sm ${danger ? "btn-error" : "btn-success"} font-bold"
             @click="${() => resolve(true)}"
           >
             ${confirmLabel}

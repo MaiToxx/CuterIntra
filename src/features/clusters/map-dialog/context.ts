@@ -22,6 +22,13 @@ export const CLUSTERS_JSON_URL = "https://meta.intra.42.fr/clusters.json";
 export const POLL_INTERVAL = 60_000;
 export const SEAT_TARGET_PX = 60;
 
+/**
+ * Who the Active tab lists: everyone connected, the people on a seat, the
+ * people on Wi-Fi, or the viewer's friends. In the order of the buttons.
+ */
+export const ACTIVE_FILTERS = ["all", "seats", "wifi", "friends"] as const;
+export type ActiveFilter = (typeof ACTIVE_FILTERS)[number];
+
 export interface DialogTabsState {
   wired: WeakSet<Element>;
   overflowing: boolean;
@@ -75,8 +82,11 @@ export interface DialogState {
   activeSortMode: ActiveSortMode;
   activeNameDir: "asc" | "desc";
   activeSinceDir: "asc" | "desc";
-  activeWifiOnly: boolean;
-  /** The Active tab's search box; empty or unset, the list shows everyone. */
+  activeFilter: ActiveFilter;
+  /**
+   * The Active tab's search box, applied on top of the filter; empty or
+   * unset, the list shows everyone the filter keeps.
+   */
   activeQuery?: string;
 }
 

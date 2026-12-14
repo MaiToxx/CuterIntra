@@ -306,6 +306,13 @@ async function clickGear(page, index, openOnly) {
 }
 
 async function closeHub(page) {
+  // On a fresh profile the first opening shows "What's new" over the hub
+  // (hub/whats-new.ts): Escape closes the dialog on top, so that one first.
+  const notes = await waitInPage(page, () => !!document.getElementById("ft-whats-new"), 500);
+  if (notes) {
+    await page.keyboard.press("Escape").catch(() => {});
+    await waitInPage(page, () => !document.getElementById("ft-whats-new"), 2000);
+  }
   await page.keyboard.press("Escape").catch(() => {});
   const closed = await waitInPage(
     page,

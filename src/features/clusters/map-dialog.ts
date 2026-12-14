@@ -11,7 +11,7 @@ import {
   setMapFriends,
   type ActiveSortMode,
 } from "./map-dialog/render.ts";
-import type { DialogState } from "./map-dialog/context.ts";
+import type { ActiveFilter, DialogState } from "./map-dialog/context.ts";
 import {
   buildClusters,
   ensureClusterData,
@@ -29,9 +29,10 @@ import {
 } from "./map-dialog/occupancy.ts";
 import {
   handleActiveSearchKey,
+  loadActiveFilter,
+  setActiveFilter,
   setActiveQuery,
   toggleActiveSort,
-  toggleActiveWifi,
 } from "./map-dialog/active-sort.ts";
 import { flashSeat } from "./map-dialog/glow.ts";
 import { rerender } from "./map-dialog/tabs.ts";
@@ -78,7 +79,6 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
   let activeSortMode: ActiveSortMode = ACTIVE_SORT_DEFAULT.mode;
   let activeNameDir: "asc" | "desc" = ACTIVE_SORT_DEFAULT.nameDir;
   let activeSinceDir: "asc" | "desc" = ACTIVE_SORT_DEFAULT.sinceDir;
-  let activeWifiOnly = false;
 
   const savedActiveSort = (await chrome.storage.local.get(
     "MAP_ACTIVE_SORT",
@@ -108,12 +108,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       activeSinceDir = savedActiveSortData.sinceDir;
   }
 
-  const savedActiveWifi = (await chrome.storage.local.get(
-    "MAP_ACTIVE_WIFI",
-  )) as { MAP_ACTIVE_WIFI?: boolean };
-  if (typeof savedActiveWifi.MAP_ACTIVE_WIFI === "boolean") {
-    activeWifiOnly = savedActiveWifi.MAP_ACTIVE_WIFI;
-  }
+  const activeFilter = await loadActiveFilter();
   // Read at each opening: the list may have changed since the last one.
   setMapFriends(await getConfig("FRIENDS_LIST"));
 
@@ -210,7 +205,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
     activeSortMode,
     activeNameDir,
     activeSinceDir,
-    activeWifiOnly,
+    activeFilter,
     activeQuery: "",
   };
 
@@ -413,11 +408,11 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
       toggleActiveSort(state, "since");
       return;
     }
-    const wifiToggle = path.find(
-      (el) => el instanceof HTMLElement && el.id === "active-wifi-toggle",
-    );
-    if (wifiToggle) {
-      toggleActiveWifi(state);
+    const filterBtn = path.find(
+      (el) => el instanceof HTMLElement && el.dataset.activeFilter,
+    ) as HTMLElement | undefined;
+    if (filterBtn) {
+      setActiveFilter(state, filterBtn.dataset.activeFilter as ActiveFilter);
       return;
     }
     const maximizeBtn = path.find(

@@ -1,0 +1,18 @@
+{
+  "Settings changed in two places": "Réglages modifiés à deux endroits",
+  "Changed on this browser and on another one since the last sync:": "Ce qui a changé sur ce navigateur et sur un autre depuis la dernière synchronisation :",
+  "Different on this browser and in your cloud copy:": "Ce qui diffère entre ce navigateur et ta copie du cloud :",
+  "Pull takes the cloud's values for these, Push anyway keeps this browser's. The settings changed on one side only are merged either way.": "« Récupérer » prend pour ceux-ci les valeurs du cloud, « Envoyer quand même » garde celles de ce navigateur. Les réglages modifiés d’un seul côté sont fusionnés dans les deux cas.",
+  "Pull replaces this browser's settings with the cloud copy, Push anyway replaces the cloud copy with this browser's settings.": "« Récupérer » remplace les réglages de ce navigateur par la copie du cloud, « Envoyer quand même » remplace la copie du cloud par les réglages de ce navigateur.",
+  "Pull keeps a backup first: Undo last pull, in the Advanced tab.": "« Récupérer » garde d’abord une sauvegarde : « Annuler la dernière récupération », dans l’onglet Avancé.",
+  "This browser: {local}, cloud: {cloud}": "Ce navigateur : {local}, cloud : {cloud}",
+  "{n} item": "{n} élément",
+  "{n} items": "{n} éléments",
+  "Friends list": "Liste d’amis",
+  "Enabled features": "Fonctionnalités activées",
+  "Avatar, banner and background": "Avatar, bannière et fond",
+  "Other settings": "Autres réglages",
+  "Compare": "Comparer",
+  "Undo last pull": "Annuler la dernière récupération",
+  "Put back the settings this browser had before the pull of {date}? The current ones are replaced.": "Remettre les réglages que ce navigateur avait avant la récupération du {date} ? Les réglages actuels sont remplacés."
+}

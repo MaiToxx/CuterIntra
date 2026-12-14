@@ -8,9 +8,13 @@ import { initClusters } from "./features/clusters/clusters.ts";
 import { initProfile } from "./features/profile/profile.ts";
 import { initHubSettings, openHub } from "./features/hub/hubSettings.ts";
 import { answerPopupMessage } from "./features/account/popup-bridge.ts";
+import { reviewCloudConflict } from "./features/account/sync-conflict-dialog.ts";
 import { injectIntraShellFix } from "./core/intra/shell-fix.ts";
+import { initBackToV2Confirm } from "./core/intra/back-to-v2.ts";
+import { initSelectionGuard } from "./core/dom/selection-guard.ts";
 import { initShortcuts } from "./features/shortcuts/shortcuts.ts";
 import { initSubjectTracker } from "./features/subjects/tracker.ts";
+import { initProjectPageHelpers } from "./features/project-page/index.ts";
 import {
   initThemeManager,
   getIsLight,
@@ -38,9 +42,16 @@ import { initI18n, t } from "./core/i18n/i18n.ts";
 import { installOrphanErrorFilter } from "./core/lifecycle/orphan-errors.ts";
 
 // The toolbar popup asks this page: sign in with its Intra token (the popup
-// cannot see it), "is Cuter Intra running here?", and open the hub.
+// cannot see it), "is Cuter Intra running here?", open the hub, and after a
+// push refused as a conflict, show what differs and ask (the settings the
+// answer takes from the cloud need a reload, as after the popup's Pull).
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) =>
-  answerPopupMessage(message, sendResponse, { openHub }),
+  answerPopupMessage(message, sendResponse, {
+    openHub,
+    reviewSync: async (onRead) => {
+      if ((await reviewCloudConflict(onRead)) === "applied") location.reload();
+    },
+  }),
 );
 import { html, render } from "lit-html";
 
@@ -53,6 +64,9 @@ const i18nReady = initI18n();
 initThemeManager();
 // the Intra's transparent fixed column eats taps on phones, on every v3 app
 injectIntraShellFix();
+// the Intra closes its dialogs on press: the release behind one must not
+// select the page's text
+initSelectionGuard();
 // user look & feel tweaks (accent, font, size, custom CSS): always on, like the theme
 void initCustomize();
 void publishDefaultLookOnce();
@@ -238,9 +252,18 @@ void i18nReady.then(function v2Warning() {
         // The subject tracker always runs: badges/data are local. Sharing
         // with the collaborative registry is an opt-in setting instead.
         void initSubjectTracker();
+        // Project page helpers (PROJECT_PAGE_HELPERS, off by default): returns
+        // at once on another host or with the setting off, and a failure in
+        // there stays in there.
+        void initProjectPageHelpers().catch((e) =>
+          console.warn("Cuter Intra: project page helpers", e),
+        );
         // The .ics feed follows your own profile visits, not the Logtime
         // switch: it returns at once on other pages and without a link.
         void maybeSyncCalendar();
+        // Asks before the v3 shell's "back to v2" link is followed, on every
+        // host that draws it: the link itself is what it looks for.
+        initBackToV2Confirm();
 
         // Hub settings are always initialized for the settings page.
         // initHubSettings returns the active feature list.

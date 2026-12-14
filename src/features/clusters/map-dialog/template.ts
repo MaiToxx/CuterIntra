@@ -3,7 +3,7 @@ import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { sharedStylesLink } from "../../../core/styles/shared-styles.ts";
 import { getCampusFlag } from "../../campus/campus-flags.ts";
 import { hasMarkerDefinitions } from "../clusters.data.ts";
-import { clusterLabel, type DialogState } from "./context";
+import { ACTIVE_FILTERS, clusterLabel, type DialogState } from "./context";
 import { campusDisplayName } from "./helpers";
 import { t } from "../../../core/i18n/i18n.ts";
 import RELOAD_SVG from "../../../assets/svg/reload.svg?raw";
@@ -23,6 +23,13 @@ export function renderTemplate(state: DialogState): TemplateResult {
     showMarkers,
   } = state;
   const campusName = campusDisplayName(campusOptions, activeCampusId);
+  // The Active tab's filter buttons; active-sort.ts paints the pressed one.
+  const filterLabels = {
+    all: t("All"),
+    seats: t("Seats"),
+    wifi: "Wi-Fi",
+    friends: t("Friends"),
+  };
 
   return html`
     ${sharedStylesLink()}
@@ -238,6 +245,7 @@ export function renderTemplate(state: DialogState): TemplateResult {
         height: 14px;
       }
       #top-left-badges.active-tab #active-sort {
+        flex-wrap: wrap;
         gap: 2px;
         padding: 2px 6px;
       }
@@ -604,17 +612,23 @@ export function renderTemplate(state: DialogState): TemplateResult {
               <span class="sort-label">${t("Time")}</span>
             </button>
             <div class="w-px h-4 bg-accent-content/40"></div>
-            <button
-              type="button"
-              class="btn btn-ghost btn-xs text-accent-content gap-1"
-              id="active-wifi-toggle"
-              aria-label="${t("Show only Wi-Fi users")}"
-              aria-pressed="false"
-              data-tip="${t("Show only Wi-Fi users")}"
-              data-tip-size="14px"
+            <div
+              id="active-filter"
+              class="flex items-center gap-0.5"
+              role="group"
+              aria-label="${t("Show")}"
             >
-              <span class="sort-label">Wi-Fi</span>
-            </button>
+              ${ACTIVE_FILTERS.map(
+                (filter) =>
+                  html`<button
+                    type="button"
+                    class="btn btn-ghost btn-xs text-accent-content"
+                    data-active-filter="${filter}"
+                    aria-pressed="false"
+                    >${filterLabels[filter]}</button
+                  >`,
+              )}
+            </div>
             <div class="w-px h-4 bg-accent-content/40"></div>
             <input
               type="search"

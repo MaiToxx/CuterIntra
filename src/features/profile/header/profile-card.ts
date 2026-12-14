@@ -523,6 +523,19 @@ function injectProfileCardStyles() {
       color: var(--user-color, hsl(var(--legacy-main)));
     }
 
+    /* "Hide leading zero on level" (watchLevelPadding): the digit follows a
+       figure space, so it sits in the right half of the number's box. Half
+       a digit to the left, at its new size, centres it: 1ch is the width of
+       a "0", which upstream measures on a canvas. */
+    .ft-profile-card h1.text-4xl[data-ft-level-trim] {
+      transform: translateX(-0.65ch) scale(1.3);
+    }
+    /* Its glyph is then further from the left edge than the bar is from the
+       right one. */
+    .ft-profile-card .px-8.flex.flex-row:has(h1[data-ft-level-trim]) {
+      padding-left: 0.5rem !important;
+    }
+
     /* Progress bar container - now the liquid container */
     .ft-profile-card div[role="progressbar"] {
       height: 12px !important;
@@ -635,6 +648,50 @@ export function findProfileCard(): HTMLElement | null {
   return (card as HTMLElement) || null;
 }
 
+const LEVEL_TRIM_ATTR = "data-ft-level-trim";
+/** Level numbers already looked at by this instance, watched or not. */
+const levelsSeen = new WeakSet<Element>();
+
+/**
+ * "Hide leading zero on level" (PROFILE_LEVEL_NO_PADDING): the card's "07"
+ * reads as "7". Ported from Better Intra 1.10.0 (its watchLevelPadding),
+ * which looks at the same element for the same text, a zero and one digit.
+ * The zero becomes a figure space (U+2007, as wide as a digit), so the box
+ * keeps its width, and the card's sheet centres the digit in it, a little
+ * bigger.
+ *
+ * React writes the level again on a cursus switch: an observer redoes it.
+ * A lone text node is edited in place, since React may hold on to it, and
+ * replacing it (textContent) is a child change, which costs a profile pass.
+ */
+export async function watchLevelPadding(profileCard: HTMLElement): Promise<void> {
+  const levelEl = profileCard.querySelector<HTMLElement>("h1.text-4xl");
+  if (!levelEl || levelsSeen.has(levelEl)) return;
+  levelsSeen.add(levelEl);
+  if (!(await getConfig("PROFILE_LEVEL_NO_PADDING"))) return;
+
+  const trim = () => {
+    const raw = levelEl.textContent ?? "";
+    const digit = raw.match(/^\s*0(\d)\s*$/)?.[1];
+    if (digit) {
+      const next = `\u2007${digit}`;
+      const only = levelEl.firstChild;
+      if (only && only === levelEl.lastChild && only.nodeType === Node.TEXT_NODE) {
+        only.nodeValue = next;
+      } else levelEl.textContent = next;
+    }
+    // Already trimmed (by the write above, or by an earlier instance of the
+    // extension): the look stays. Two digits: the Intra's own.
+    levelEl.toggleAttribute(LEVEL_TRIM_ATTR, !!digit || /^\u2007\d$/.test(raw));
+  };
+  trim();
+  new MutationObserver(trim).observe(levelEl, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+}
+
 export function applyThemeToProfileCard(theme: { profileColor?: string }) {
   const profileCard = findProfileCard();
   if (!profileCard || !theme?.profileColor) return;
@@ -676,6 +733,8 @@ export async function initProfileCardStyling() {
   }
 
   if (!profileCard) return;
+
+  await watchLevelPadding(profileCard);
 
   const useModern = await getConfig("PROFILE_USE_MODERN_INFO_CARD");
   if (useModern) {

@@ -9,7 +9,7 @@
   "Over the days shown": "Sur les jours affichés",
   "Saturday to Friday, {cap} max counted per day": "Du samedi au vendredi, {cap} max comptées par jour",
   "Show streak": "Afficher la série",
-  "Shows your days in a row next to the Active badge, with your records in its tooltip.": "Affiche tes jours de présence d’affilée à côté du badge Actif, avec tes records dans son info-bulle.",
+  "Shows your days in a row next to the Active badge; weekends without logtime do not break it. Click it for your records.": "Affiche tes jours de présence d’affilée à côté du badge Actif ; un week-end sans logtime ne les interrompt pas. Clique dessus pour voir tes records.",
   "Stop sharing": "Arrêter le partage",
   "Stop sharing your calendar? Calendars subscribed to this link stop updating, and the copy of your events on the Cuter Intra server is deleted.": "Arrêter de partager ton calendrier ? Les calendriers abonnés à ce lien cesseront de se mettre à jour, et la copie de tes événements sur le serveur Cuter Intra sera supprimée.",
   "The server could not stop sharing (error {status}). Try again later.": "Le serveur n’a pas pu arrêter le partage (erreur {status}). Réessaie plus tard.",

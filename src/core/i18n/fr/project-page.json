@@ -1,0 +1,11 @@
+{
+  "{n} test passed": "{n} test réussi",
+  "{n} tests passed": "{n} tests réussis",
+  "{n} test failed": "{n} test échoué",
+  "{n} tests failed": "{n} tests échoués",
+  "Original output": "Sortie d’origine",
+  "Evaluator": "Évaluateur",
+  "Open {name}'s profile": "Ouvrir le profil de {name}",
+  "Project page helpers": "Aides des pages de projet",
+  "Experimental. On projects.intra.42.fr (a project, its teams and their evaluations, the feedbacks list): moulinette results as chips with the failures grouped by reason, the evaluators and their marks in each team's header, tidier evaluation feedback, summary and skills as chips. Only reads the page you have open.": "Expérimental. Sur projects.intra.42.fr (un projet, ses équipes et leurs évaluations, la liste des feedbacks) : résultats de la moulinette en pastilles avec les échecs regroupés par raison, évaluateurs et leurs notes dans l’en-tête de chaque équipe, retours d’évaluation mieux rangés, résumé et compétences en pastilles. Ne lit que la page que tu as ouverte."
+}

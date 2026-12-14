@@ -13,7 +13,8 @@ npm run dev:firefox     # watch + web-ext hot-reload
 
 - **`src/main.ts`** — content script entrypoint. Feature init via `featureInitializers` map. Runs on `https://*.intra.42.fr/*` at `document_start`.
 - **`src/popup/popup.ts`** — popup entrypoint.
-- **`src/features/`** — self-contained features: `account/`, `announcement/`, `calendar/`, `campus/`, `clusters/`, `customize/`, `eggs/`, `friends/`, `hub/`, `logtime/`, `performance/`, `profile/`, `shortcuts/`, `subjects/`.
+- **`src/features/`** — self-contained features: `account/`, `announcement/`, `calendar/`, `campus/`, `clusters/`, `customize/`, `eggs/`, `friends/`, `hub/`, `logtime/`, `performance/`, `profile/`, `project-page/`, `shortcuts/`, `subjects/`.
+- **What's new** (`src/features/hub/whats-new.ts`): at each feature release (x.y.0), add an entry at the top, keep three, and add its French to `src/core/i18n/fr/whats-new.json`. `tests/whats-new.test.ts` fails while the version in `package.json` has no entry.
 - **`src/core/config.ts`** — single source of truth for all chrome.storage keys; typed `BetterIntraConfig` interface + defaults (`config/schema.ts`, `config/defaults.ts`, `config/keys.ts` for what cloud sync uploads).
 - **`manifests/manifest.{chrome,firefox}.json`** — per-browser manifest templates. `finalizeManifest()` in `vite.config.ts` turns one into the shipped `manifest.json`: version from package.json, worker origin from `config.workerUrl`, Firefox id/update URL from `repository`, and in `authMode: "intra"` no content script on the worker's `/callback` page. `tests/manifests.test.ts` covers it; `tests/privacy-doc.test.ts` ties PRIVACY.md to the manifests.
 - **`better-intra-worker`** (sibling repo, `../better-intra-worker`) — the Cloudflare Worker (wrangler) behind cloud sync, public visuals, the calendar feed and the subject tracker. Has its own `package.json`.

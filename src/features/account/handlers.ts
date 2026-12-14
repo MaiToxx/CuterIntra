@@ -9,6 +9,7 @@ import {
   type CloudFailure,
 } from "./account";
 import { AccountState, resetButtonState } from "./state";
+import { REVIEW_SYNC_MESSAGE } from "./popup-bridge.ts";
 import { WORKER_ORIGIN_PATTERN } from "../../core/worker.ts";
 import { acceptSignInDisclosure } from "./signin-disclosure.ts";
 import { t } from "../../core/i18n/i18n.ts";
@@ -57,6 +58,19 @@ export function createHandlers(state: AccountState, updateUI: () => void) {
       currentWindow: true,
     });
     if (tab?.id) chrome.tabs.reload(tab.id);
+  };
+
+  /** Whether the active tab's content script took over the conflict review. */
+  const reviewInActiveTab = async (): Promise<boolean> => {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) return false;
+      const answer = await chrome.tabs.sendMessage(tab.id, { type: REVIEW_SYNC_MESSAGE });
+      return (answer as { ok?: unknown } | undefined)?.ok === true;
+    } catch {
+      // no content script there (not an Intra tab, or one older than this build)
+      return false;
+    }
   };
 
   const onSignedIn = async () => {
@@ -159,10 +173,24 @@ export function createHandlers(state: AccountState, updateUI: () => void) {
     if (state.buttons.push.loading) return;
 
     // After a conflict (the line under the card says it), the next click
-    // asks, and "yes" pushes without the revision check: Push anyway.
+    // hands over to the Intra tab, which lists what differs and asks
+    // (sync-conflict-dialog.ts): this popup has no room for that list. Away
+    // from an Intra tab, or when the cloud copy cannot be read, it asks as
+    // before, and "yes" pushes without the revision check: Push anyway.
     const force = state.pushFailure?.reason === "conflict";
-    if (force && !confirm(t("Replace your cloud settings with this browser's?"))) {
-      return;
+    if (force) {
+      // the tab reads the cloud copy before it answers: no second click meanwhile
+      state.buttons.push = { loading: true, text: t("Connecting...") } as any;
+      updateUI();
+      if (await reviewInActiveTab()) {
+        window.close();
+        return;
+      }
+      if (!confirm(t("Replace your cloud settings with this browser's?"))) {
+        resetButtonState(state, "push", t("Push Settings"));
+        updateUI();
+        return;
+      }
     }
     // One POST, no probe first: the request's own outcome tells network from
     // session from worker error, and the button reacts on the click itself.

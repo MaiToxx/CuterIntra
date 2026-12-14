@@ -2,6 +2,7 @@ import { html } from "lit-html";
 import { until } from "lit-html/directives/until.js";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
 import { HUB_INFO } from "./hubSettings.data.ts";
+import { openWhatsNew } from "./whats-new.ts";
 import { intlLocale, msg, t } from "../../core/i18n/i18n.ts";
 import { UPDATE_KEY, type UpdateInfo } from "../../core/update-check.ts";
 import { WORKER_URL } from "../../core/worker.ts";
@@ -173,6 +174,9 @@ export function renderAboutPanel(
                   class="btn btn-sm btn-ghost"
                   >${t("Privacy")}</a
                 >
+                <button type="button" class="btn btn-sm btn-ghost" @click="${() => void openWhatsNew()}">
+                  ${t("What's new")}
+                </button>
                 ${until(
                   listFoundEggs().then(
                     (found) =>

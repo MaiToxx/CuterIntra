@@ -39,6 +39,20 @@ export const fmtHours = (secs: number): string => {
 };
 
 /**
+ * A month's progress towards its goal, as the month cards show it. `met` only
+ * once the seconds are there, and the rounded percentage stops at 99 until
+ * then: Math.round alone showed 139h30 of 140h as "100%" and lit the rainbow
+ * half an hour early (fixed the same way in Better Intra 1.11.8). No goal (0,
+ * not a number) is 0 %, never met: nothing is divided by it.
+ */
+export function goalProgress(total: number, goalSecs: number): { percent: number; met: boolean } {
+  if (!(goalSecs > 0)) return { percent: 0, met: false };
+  const met = total >= goalSecs;
+  const percent = Math.round((total / goalSecs) * 100);
+  return { percent: met ? percent : Math.min(percent, 99), met };
+}
+
+/**
  * The goal line of a month card's tooltip. The current month says what is
  * left and the daily pace that reaches the goal (today counted, the pace
  * rounded up to the minute so that it is enough); a past month says met or

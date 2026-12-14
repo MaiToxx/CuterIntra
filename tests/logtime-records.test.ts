@@ -89,9 +89,11 @@ describe("computeRecords", () => {
 describe("recordsLines", () => {
   const records = {
     currentStreak: 12,
+    streakStart: "2026-03-12",
     longestStreak: 1,
     bestDay: { date: "2026-03-12", secs: 11 * 3600 + 20 * 60 },
     bestWeek: { monday: "2026-03-09", secs: 52 * 3600 + 10 * 60 },
+    range: { from: "2026-03-09", to: "2026-03-27" },
   };
 
   it("writes day/month dates, as the Active badge does", () => {

@@ -7,9 +7,9 @@ import {
   type DialogState,
 } from "./context";
 import {
+  pickActiveUsers,
   renderActiveList,
   renderSeatOverlays,
-  sortActiveUsers,
   type OccupancyEntry,
 } from "./render";
 import { normalizeSeatId } from "./seats";
@@ -76,17 +76,10 @@ export function applyOccupancy(
       workCopy.delete(host);
     }
   }
-  state.activeUsers = sortActiveUsers(
-    state.activeWifiOnly
-      ? state.wifiUsers
-      : [...workCopy.values(), ...state.wifiUsers],
-    state.activeSortMode,
-    state.activeNameDir,
-    state.activeSinceDir,
-  );
   state.seatedUsers = [...workCopy.values()];
-  // The tab is there while anyone is active, whatever the Wi-Fi filter: its
-  // switch lives in that tab, and a filtered-out list used to remove the tab
+  state.activeUsers = pickActiveUsers(state);
+  // The tab is there while anyone is active, whatever the filter: its
+  // buttons live in that tab, and a filtered-out list used to remove the tab
   // with the switch in it, for good (the choice is saved).
   const activeVisible = workCopy.size + state.wifiUsers.length > 0;
   let clustersChanged = false;

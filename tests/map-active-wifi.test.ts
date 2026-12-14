@@ -1,6 +1,7 @@
 /**
- * The cluster map's Active tab and its "Wi-Fi only" switch, which lives in
- * that tab. The tab used to exist only while the FILTERED list had someone:
+ * The cluster map's Active tab and its Wi-Fi filter (a "Wi-Fi only" switch
+ * until the four filters of tests/clusters-active-filter.test.ts), which lives
+ * in that tab. The tab used to exist only while the FILTERED list had someone:
  * Wi-Fi only with nobody on Wi-Fi removed the tab, the switch with it, and
  * the saved choice kept it gone.
  */
@@ -48,7 +49,7 @@ function state(wifiOnly: boolean): DialogState {
     activeSortMode: ACTIVE_SORT_DEFAULT.mode,
     activeNameDir: ACTIVE_SORT_DEFAULT.nameDir,
     activeSinceDir: ACTIVE_SORT_DEFAULT.sinceDir,
-    activeWifiOnly: wifiOnly,
+    activeFilter: wifiOnly ? "wifi" : "all",
   } as DialogState;
 }
 

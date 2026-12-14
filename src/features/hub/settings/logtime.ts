@@ -43,7 +43,7 @@ export const LOGTIME_SETTINGS: readonly HubSettingDef[] = [
     feature: "logtime",
     key: "LOGTIME_SHOW_RECORDS",
     label: "Show streak",
-    desc: "Shows your days in a row next to the Active badge, with your records in its tooltip.",
+    desc: "Shows your days in a row next to the Active badge; weekends without logtime do not break it. Click it for your records.",
     kind: "toggle",
     defaultValue: CONFIG_DEFAULT.LOGTIME_SHOW_RECORDS,
     grid: true,

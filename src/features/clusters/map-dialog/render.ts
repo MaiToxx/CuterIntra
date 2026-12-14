@@ -71,6 +71,27 @@ export function sortActiveUsers(
   });
 }
 
+/**
+ * The people the Active tab lists and counts for its filter (everyone, on a
+ * seat, on Wi-Fi, friends), in the chosen order: friends still come first.
+ */
+export function pickActiveUsers(state: DialogState): OccupancyEntry[] {
+  const { activeFilter, seatedUsers, wifiUsers } = state;
+  const everyone = [...seatedUsers, ...wifiUsers];
+  return sortActiveUsers(
+    activeFilter === "seats"
+      ? seatedUsers
+      : activeFilter === "wifi"
+        ? wifiUsers
+        : activeFilter === "friends"
+          ? everyone.filter((u) => isMapFriend(u.login))
+          : everyone,
+    state.activeSortMode,
+    state.activeNameDir,
+    state.activeSinceDir,
+  );
+}
+
 export function renderSeatOverlays(
   shadow: ShadowRoot,
   occupancy: Map<string, OccupancyEntry>,
@@ -293,8 +314,8 @@ function announceMatches(state: DialogState, query: string, count: number) {
 }
 
 /**
- * The Active tab: everyone connected on the campus (or on Wi-Fi only, whose
- * empty state says so), filtered by the search box, each with their seat.
+ * The Active tab: the people its filter keeps (pickActiveUsers), narrowed by
+ * the search box, each with their seat. An empty list names the filter.
  */
 export function renderActiveList(state: DialogState) {
   const mapArea = state.shadow.getElementById("map-area");
@@ -306,6 +327,7 @@ export function renderActiveList(state: DialogState) {
   announceMatches(state, query, users.length);
 
   if (users.length === 0) {
+    const { activeFilter } = state;
     const emptyDiv = document.createElement("div");
     emptyDiv.className =
       "flex items-center justify-center p-12 text-center text-base-content/50";
@@ -313,9 +335,13 @@ export function renderActiveList(state: DialogState) {
       query && state.activeUsers.length > 0
         ? t("No login matches “{query}”", { query })
         : t(
-            state.activeWifiOnly
+            activeFilter === "wifi"
               ? "No one on Wi-Fi right now"
-              : "No one connected",
+              : activeFilter === "seats"
+                ? "No one on a seat right now"
+                : activeFilter === "friends"
+                  ? "No friends online"
+                  : "No one connected",
           );
     mapArea.replaceChildren(emptyDiv);
     return;

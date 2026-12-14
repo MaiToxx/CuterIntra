@@ -669,7 +669,7 @@ describe("cluster map dialog", () => {
       activeSortMode: ACTIVE_SORT_DEFAULT.mode,
       activeNameDir: ACTIVE_SORT_DEFAULT.nameDir,
       activeSinceDir: ACTIVE_SORT_DEFAULT.sinceDir,
-      activeWifiOnly: false,
+      activeFilter: "all",
     };
   }
 

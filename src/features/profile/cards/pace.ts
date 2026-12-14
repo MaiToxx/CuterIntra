@@ -37,9 +37,13 @@ function formatDuration(totalMin: number): string {
   return m > 0 ? t("{h}h {m}m", { h, m }) : t("{h}h", { h });
 }
 
+/**
+ * The number in "123 days" or "On 365", with its sign: "-12 days" was read
+ * as 12 (fixed upstream in Better Intra 1.11.2).
+ */
 function parseDays(el: SVGTextElement): number {
-  const m = el.textContent?.match(/(\d+)/);
-  return m ? parseInt(m[1], 10) : 0;
+  const m = el.textContent?.match(/-?\d+/);
+  return m ? parseInt(m[0], 10) : 0;
 }
 
 function applyDaysView(
@@ -52,24 +56,19 @@ function applyDaysView(
   circumference: number,
   timeLeft: boolean,
 ) {
+  const remaining = Math.max(0, total - elapsed);
   if (timeLeft) {
-    const remaining = Math.max(0, total - elapsed);
     titleEl.textContent = t("Time left");
     countText.textContent = tp(remaining, "{n} day", "{n} days");
-    totalText.textContent = t("Of {total}", { total });
-    path?.setAttribute(
-      "stroke-dashoffset",
-      String(circumference * (remaining / total)),
-    );
   } else {
     titleEl.textContent = t("Elapsed time");
     countText.textContent = tp(elapsed, "{n} day", "{n} days");
-    totalText.textContent = t("Of {total}", { total });
-    path?.setAttribute(
-      "stroke-dashoffset",
-      String(circumference * (1 - elapsed / total)),
-    );
   }
+  totalText.textContent = t("Of {total}", { total });
+  // The same arc in both views, the share of the days already spent, and a
+  // full ring past the total: the elapsed view's offset went below zero
+  // there, which draws the arc with a hole at its start.
+  path?.setAttribute("stroke-dashoffset", String(circumference * (remaining / total)));
 }
 
 function setupDaysToggle(barsContainer: HTMLElement) {
@@ -93,7 +92,11 @@ function setupDaysToggle(barsContainer: HTMLElement) {
   );
   const originalElapsed = parseDays(countText);
   const totalDays = parseDays(totalText);
-  if (!totalDays || !circumference) return;
+  // The Intra can show a negative count. What it stands for could not be
+  // checked on a real page, so no "time left" is worked out from it: the
+  // ring and its texts stay as the Intra drew them. (Upstream draws a full
+  // ring and writes total minus count, more days left than the total.)
+  if (totalDays <= 0 || originalElapsed < 0 || !circumference) return;
 
   let showTimeLeft = false;
 

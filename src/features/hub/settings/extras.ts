@@ -98,6 +98,13 @@ export const EXTRAS_SETTINGS: readonly HubSettingDef[] = [
           requiresCloud: ROULETTE_NEEDS_CLOUD,
         },
       },
+      {
+        label: "Project page helpers",
+        value: "PROJECT_PAGE_HELPERS",
+        color: "warning",
+        big: true,
+        desc: "Experimental. On projects.intra.42.fr (a project, its teams and their evaluations, the feedbacks list): moulinette results as chips with the failures grouped by reason, the evaluators and their marks in each team's header, tidier evaluation feedback, summary and skills as chips. Only reads the page you have open.",
+      },
     ],
   },
 ];

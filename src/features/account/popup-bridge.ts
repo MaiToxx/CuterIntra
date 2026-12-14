@@ -10,6 +10,10 @@
  *    needs to know whether to offer a reload. Answers a PingAnswer.
  *  - FT_OPEN_HUB: open the settings hub, then answer, so the popup can close
  *    itself without cutting the dialog off.
+ *  - FT_REVIEW_SYNC: after a push refused as a conflict, list what differs
+ *    and ask (sync-conflict-dialog.ts; the popup has neither the room nor
+ *    the hub's names for it). Answers once the cloud copy is read, before
+ *    the question: the popup closes and leaves the dialog to the page.
  *
  * Wire it in the content script with
  *   chrome.runtime.onMessage.addListener((m, _s, reply) =>
@@ -20,6 +24,7 @@ import { loginWithIntraSession, INTRA_LOGIN_MESSAGE } from "./intra-login.ts";
 export { INTRA_LOGIN_MESSAGE };
 export const PING_MESSAGE = "FT_PING";
 export const OPEN_HUB_MESSAGE = "FT_OPEN_HUB";
+export const REVIEW_SYNC_MESSAGE = "FT_REVIEW_SYNC";
 
 export interface PingAnswer {
   ok: true;
@@ -46,6 +51,11 @@ export function hubAvailableHere(hostname: string = location.hostname): boolean 
 
 export interface PopupBridgeDeps {
   openHub: () => Promise<void>;
+  /**
+   * reviewCloudConflict(): calls `onRead` once it has the cloud copy, and
+   * resolves when the review is over (cancelled, settled or failed).
+   */
+  reviewSync?: (onRead: () => void) => Promise<unknown>;
 }
 
 /**
@@ -78,6 +88,20 @@ export function answerPopupMessage(
       .openHub()
       .then(() => sendResponse({ ok: true }))
       .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (type === REVIEW_SYNC_MESSAGE && deps.reviewSync) {
+    // One answer: true as soon as the cloud copy is read, false when the
+    // review ends without having read it (no answer from the server).
+    let answered = false;
+    const answer = (ok: boolean) => {
+      if (!answered) sendResponse({ ok });
+      answered = true;
+    };
+    deps
+      .reviewSync(() => answer(true))
+      .catch(() => {})
+      .then(() => answer(false));
     return true;
   }
   return undefined;

@@ -4,6 +4,29 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-14
+
+Features and fixes taken from [Better Intra](https://github.com/nicopasla/better-intra) 1.8.7 to 1.12.1, the project this one was forked from, each rebuilt on this fork's code.
+
+### Features 🎉
+
+- Logtime streak: a Saturday or a Sunday without logtime no longer breaks it (a weekend day with logtime still counts). The streak badge opens a panel on click, Enter or Space: current streak and its start, longest streak, best day, best week, and the days the figures cover. (Better Intra 1.10.0)
+- Friends: a **Last connected** sort (online friends first, then the most recently seen; never seen last), and the name sort shows A-Z or Z-A. `FRIENDS_SORT_MODE` gains `"recent"`; an older build that receives it from the cloud sorts by level and keeps the value. (1.11.0, 1.11.4)
+- Cluster map: the Active list is filtered by **All / Seats / Wi-Fi / Friends** instead of the single Wi-Fi switch. The tab's count and the active badge follow the filter, and a browser that had the Wi-Fi switch on opens on Wi-Fi. (1.12.0)
+- Deadline instead of Pace (Profile tab, off by default): the deadline the Intra writes in the Pace widget, in large type with the days left, on your dashboard and on other profiles. Read from the page: no account needed. With it on, the blackhole line goes into that card. (1.9.0)
+- What's new: what the last feature releases added and where to find it, shown once per feature release when the settings are opened (a dot on the gear until then) and from the About tab. The notes are in the bundle (`src/features/hub/whats-new.ts`). (idea from 1.11.0)
+- Calendar link: an event carries the first 600 characters of its Intra description. A feed that would pass the worker's size limit is written without them. Feeds are uploaded once more on the next profile visit. (1.11.0)
+- Project page helpers (Extras tab, off by default, experimental) on projects.intra.42.fr: the moulinette's output as chips for passed tests and failures grouped by reason, the evaluators' pictures and marks in a team's header, feedback rows on one line, the summary facts and the skills as chips, a star on an outstanding rating. Nothing is fetched. (1.11.2, 1.12.0)
+- Settings sync: when the cloud copy changed since this browser last synced, **Compare** lists the settings that differ, by their name in the hub. Settings changed on one side only are merged without a question; only those changed on both sides ask for Pull or Push anyway. A pull keeps what it replaced, and **Undo last pull** (Advanced tab) puts it back. Both copies stay in the browser (`CLOUD_SYNC_BASE`, `CLOUD_PULL_BACKUP`). (1.10.0)
+- Hide leading zero on level (Profile tab, off by default): "07" reads as "7" on the profile card. (1.10.0)
+- The v3 Intra's "back to v2" arrow asks before it turns the early access off. (1.11.0)
+
+### Fixes 🐛
+
+- A monthly goal at 99.5 % no longer reads 100 % nor lights the reached style: it is reached at the goal, not before. (1.11.8)
+- Pace: a negative day count is read as negative and the ring's click-to-toggle is left off for it; past the total, the ring stays full instead of drawing backwards. (1.11.2)
+- Closing one of the Intra's dialogs with a press on its backdrop no longer leaves the page's text selected. (1.11.15, with its 1.12.0 correction)
+
 ## [1.25.2] - 2026-12-14
 
 ### Features 🎉
@@ -1477,7 +1500,8 @@ Below: upstream [Better Intra](https://github.com/nicopasla/better-intra) by nic
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.2...HEAD
+[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.0...HEAD
+[1.26.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.2...v1.26.0
 [1.25.2]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.1...v1.25.2
 [1.25.1]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.0...v1.25.1
 [1.25.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.24.0...v1.25.0

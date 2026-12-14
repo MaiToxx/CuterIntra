@@ -259,3 +259,23 @@
 .lt-view-dropdown summary {
   cursor: pointer;
 }
+
+/* The records popover (records-popover.ts) is placed against the widget,
+   next to the card that would clip it. isolate: its z-index, above a hovered
+   day cell, stays the widget's own and never lifts it over the Intra's bar. */
+[data-theme] {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Its border and shadow are written out: Tailwind's `border` and `shadow-*`
+   read @property defaults, which do not apply in a shadow root. */
+.lt-records-pop {
+  position: absolute;
+  z-index: 60;
+  width: 17rem;
+  max-width: calc(100% - 16px);
+  font-family: var(--intra-font);
+  border: 1px solid color-mix(in srgb, var(--color-base-content) 16%, transparent);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+}

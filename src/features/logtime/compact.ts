@@ -1,6 +1,6 @@
 import { html } from "lit-html";
 import { AVG_ONLY_ACTIVE_DAYS, PAST_MONTHS_OPACITY } from "./constants";
-import { fmtHours, goalTip, monthName as monthLabel } from "./utils";
+import { fmtHours, goalProgress, goalTip, monthName as monthLabel } from "./utils";
 import { t } from "../../core/i18n/i18n.ts";
 import type { LogtimeConfig } from "./types.ts";
 
@@ -38,8 +38,7 @@ function renderCompactMonthCard(
 
   const monthName = monthLabel(year, mon - 1);
   const goalSecs = config.goal_hours * 3600;
-  const goalPercent = goalSecs > 0 ? Math.round((total / goalSecs) * 100) : 0;
-  const isGoalMet = goalPercent >= 100;
+  const { percent: goalPercent, met: isGoalMet } = goalProgress(total, goalSecs);
   const fillClass = isGoalMet ? "liquid-fill-full" : "liquid-fill";
 
   const monthEarnings = (total / 3600) * config.rate;

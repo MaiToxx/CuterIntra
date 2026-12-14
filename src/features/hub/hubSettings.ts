@@ -18,6 +18,7 @@ import { watchDom } from "../../core/dom/dom-wait.ts";
 // A static import: the bundle is one IIFE, where import() was inlined all the
 // same and only brought in Vite's preload helper (docs/CODE-SPLITTING.md).
 import { openHubModal } from "./hubSettings.ui.ts";
+import { markGearWhenNew, openWhatsNew, whatsNewPending } from "./whats-new.ts";
 
 // The friends' globe with a thinner line (tests/svg-shared.test.ts checks
 // the text replaced here exists).
@@ -177,6 +178,8 @@ export async function openHub(): Promise<void> {
   }
   const active = await getActiveFeatures();
   await openHubModal(active);
+  // once per feature release, over the settings that were asked for
+  if (await whatsNewPending()) await openWhatsNew();
 }
 
 export function mountGearButton(): void {
@@ -231,6 +234,7 @@ export function mountGearButton(): void {
     const container = document.createElement("div");
     render(renderGearButton(open), container);
     sidebar.appendChild(container.firstElementChild!);
+    void markGearWhenNew(document.getElementById("hub-gear-btn")).catch(() => {});
   }
 }
 

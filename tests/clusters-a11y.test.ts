@@ -71,7 +71,7 @@ function dialogState(shadow: ShadowRoot): DialogState {
     activeSortMode: "name",
     activeNameDir: "asc",
     activeSinceDir: "desc",
-    activeWifiOnly: true,
+    activeFilter: "wifi",
   } as unknown as DialogState;
 }
 
@@ -124,7 +124,13 @@ describe("map dialog controls have names", () => {
 
   it("exposes the toggles' state", () => {
     const { shadow } = renderDialog();
-    expect(shadow.getElementById("active-wifi-toggle")!.getAttribute("aria-pressed")).toBe("true");
+    const filters = [...shadow.querySelectorAll<HTMLElement>("#active-filter [data-active-filter]")];
+    expect(filters.map((b) => `${b.dataset.activeFilter}:${b.getAttribute("aria-pressed")}`)).toEqual([
+      "all:false",
+      "seats:false",
+      "wifi:true",
+      "friends:false",
+    ]);
     expect(shadow.getElementById("sort-name")!.getAttribute("aria-pressed")).toBe("true");
     expect(shadow.getElementById("sort-since")!.getAttribute("aria-pressed")).toBe("false");
     expect(shadow.getElementById("markers-btn")!.getAttribute("aria-pressed")).toBe("false");

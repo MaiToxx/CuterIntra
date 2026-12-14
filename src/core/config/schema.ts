@@ -81,6 +81,8 @@ export interface BetterIntraConfig {
   PROFILE_SHOW_CAMPUS: boolean;
   /** Your blackhole date under the Pace ring of your dashboard (signed in). */
   PROFILE_SHOW_BLACKHOLE: boolean;
+  PROFILE_DEADLINE_CARD: boolean;
+  PROFILE_DEADLINE_COUNTDOWN: boolean;
   PROFILE_SHOW_EVENT_ATTENDEES: boolean;
   PROFILE_MARKS_SORT_ORDER: "newest_first" | "oldest_first";
   PROFILE_PROJECTS_SORT: boolean;
@@ -88,6 +90,8 @@ export interface BetterIntraConfig {
   PROFILE_SHOW_ACHIEVEMENTS: boolean;
   PROFILE_SHOW_EVALUATIONS: boolean;
   PROFILE_USE_MODERN_INFO_CARD: boolean;
+  /** The profile card's level without its leading zero: "07" reads as "7". */
+  PROFILE_LEVEL_NO_PADDING: boolean;
   PROFILE_AVATAR_BG: string;
   PROFILE_DECORATION: string;
   PROFILE_AVATAR_POSITION_X: number;
@@ -106,7 +110,7 @@ export interface BetterIntraConfig {
   SHORTCUTS_ALIGNMENT: "left" | "center" | "right";
 
   FRIENDS_LIST: string[];
-  FRIENDS_SORT_MODE: "name" | "level" | "wallet" | "correction";
+  FRIENDS_SORT_MODE: "name" | "level" | "wallet" | "correction" | "recent";
   FRIENDS_SORT_DIR: "asc" | "desc";
   FRIENDS_ONLINE_ONLY: boolean;
   SHOW_FRIENDS_WIDGET: boolean;
@@ -242,6 +246,12 @@ export interface BetterIntraConfig {
   PERF_PAUSE_HIDDEN: boolean;
   /** Warm the avatar CDN connection before the page asks for the first avatar. */
   PERF_PRECONNECT: boolean;
+
+  /**
+   * Project page helpers (features/project-page): moulinette results as chips,
+   * evaluators in the team header, tidier feedback rows. Experimental, opt-in.
+   */
+  PROJECT_PAGE_HELPERS: boolean;
 
   // Subject Tracker
   SUBJECT_TRACKER_ENABLED: boolean;

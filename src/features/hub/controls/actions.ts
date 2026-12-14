@@ -5,10 +5,12 @@
  * buttons, not stored settings.
  */
 import { html, nothing, render } from "lit-html";
+import { until } from "lit-html/directives/until.js";
 import { getConfig } from "../../../core/config.ts";
 import { getLang, intlLocale, t, tp } from "../../../core/i18n/i18n.ts";
 import { AVATAR_SELECTOR, EDIT_VISUALS_HASH } from "../../../core/intra/selectors.ts";
 import { logoutCloud } from "../../account/account.ts";
+import { pullBackupAt, undoLastPull } from "../../account/sync-store.ts";
 import { fetchCampusList } from "../../clusters/clusters.data.ts";
 import { loadCampusData } from "../../campus/campus.ts";
 import {
@@ -53,6 +55,21 @@ export function renderAction(def: HubSettingDef) {
       >
         ${t("Import")}
       </button>
+      ${until(
+        // only while a pull left a backup of what it replaced (sync-store.ts)
+        pullBackupAt().then((at) =>
+          at === null
+            ? nothing
+            : html`<button
+                type="button"
+                class="btn btn-sm btn-outline font-bold"
+                @click="${() => void undoPull(at)}"
+              >
+                ${t("Undo last pull")}
+              </button>`,
+        ),
+        nothing,
+      )}
     </div>`;
   }
 
@@ -221,6 +238,28 @@ function importBackup(): void {
     location.reload();
   };
   input.click();
+}
+
+/**
+ * Puts back the settings this browser had before its last pull (the Pull
+ * buttons, "Restore your settings?" after a sign-in), after a confirmation
+ * that says when that was, and reloads. The cloud copy is not touched: what
+ * is put back is pushed like any other change.
+ */
+export async function undoPull(
+  at: number,
+  ask: (message: string) => boolean = (m) => window.confirm(m),
+): Promise<void> {
+  const date = new Date(at).toLocaleString(getLang() === "fr" ? intlLocale() : [], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const question = t(
+    "Put back the settings this browser had before the pull of {date}? The current ones are replaced.",
+    { date },
+  );
+  if (!ask(question)) return;
+  if (await undoLastPull()) location.reload();
 }
 
 /**

@@ -129,6 +129,18 @@ describe("the blackhole line", () => {
     expect(line()).toBeNull();
   });
 
+  it("goes into the deadline card when that card has replaced the ring", async () => {
+    const ring = mountPaceCard();
+    const card = document.createElement("div");
+    card.id = "ft-deadline";
+    document.body.append(card);
+    workerFetch.mockResolvedValue(answer(inDays(12)));
+    const { initBlackhole } = await load();
+    await initBlackhole();
+    expect(line()!.parentElement).toBe(card);
+    expect(ring.querySelector("#ft-blackhole")).toBeNull();
+  });
+
   it("counts the last partial day", async () => {
     const { daysUntil } = await load();
     const now = Date.parse("2026-12-13T12:00:00Z");

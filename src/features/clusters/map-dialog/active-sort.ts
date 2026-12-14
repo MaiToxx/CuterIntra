@@ -1,12 +1,17 @@
 import { render } from "lit-html";
 import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
-import type { DialogState } from "./context";
+import {
+  ACTIVE_FILTERS,
+  type ActiveFilter,
+  type DialogState,
+} from "./context";
 import {
   filterActiveUsers,
   renderActiveList,
   sortActiveUsers,
   type ActiveSortMode,
 } from "./render";
+import { applyOccupancy } from "./occupancy";
 import { seatCluster } from "./helpers";
 import { t } from "../../../core/i18n/i18n.ts";
 import SORT_AZ_SVG from "../../../assets/svg/sort-az.svg?raw";
@@ -25,13 +30,8 @@ export function persistActiveSort(state: DialogState) {
 }
 
 export function updateActiveSortControls(state: DialogState) {
-  const {
-    shadow,
-    activeSortMode,
-    activeNameDir,
-    activeSinceDir,
-    activeWifiOnly,
-  } = state;
+  const { shadow, activeSortMode, activeNameDir, activeSinceDir, activeFilter } =
+    state;
   const nameBtn = shadow.getElementById("sort-name");
   const sinceBtn = shadow.getElementById("sort-since");
   if (nameBtn) {
@@ -82,35 +82,46 @@ export function updateActiveSortControls(state: DialogState) {
     sinceBtn.setAttribute("aria-label", sinceBtn.dataset.tip);
     sinceBtn.setAttribute("aria-pressed", String(activeSortMode === "since"));
   }
-  const wifiBtn = shadow.getElementById("active-wifi-toggle");
-  if (wifiBtn) {
-    wifiBtn.setAttribute("aria-pressed", String(activeWifiOnly));
-    wifiBtn.style.opacity = activeWifiOnly ? "1" : "0.45";
-    wifiBtn.style.fontWeight = activeWifiOnly ? "700" : "";
-    wifiBtn.dataset.tip = t(
-      activeWifiOnly
-        ? "Showing only Wi-Fi users (click to show all)"
-        : "Show only Wi-Fi users",
-    );
+  for (const btn of shadow.querySelectorAll<HTMLElement>(
+    "[data-active-filter]",
+  )) {
+    const on = btn.dataset.activeFilter === activeFilter;
+    btn.setAttribute("aria-pressed", String(on));
+    // 0.65, not the 0.45 of an unpressed sort icon: three of the four are
+    // always unpressed, and they are words to read.
+    btn.style.opacity = on ? "1" : "0.65";
+    btn.style.fontWeight = on ? "700" : "";
   }
 }
 
-export function toggleActiveWifi(state: DialogState) {
-  const { activeCluster } = state;
-  state.activeWifiOnly = !state.activeWifiOnly;
-  chrome.storage.local.set({
-    MAP_ACTIVE_WIFI: state.activeWifiOnly,
-  });
-  state.activeUsers = sortActiveUsers(
-    state.activeWifiOnly
-      ? state.wifiUsers
-      : [...state.seatedUsers, ...state.wifiUsers],
-    state.activeSortMode,
-    state.activeNameDir,
-    state.activeSinceDir,
+/**
+ * The saved filter. Before the four filters there was a single "Wi-Fi only"
+ * switch, saved as MAP_ACTIVE_WIFI: someone who left it on and has picked no
+ * filter since still opens on Wi-Fi. That key is only read now.
+ */
+export async function loadActiveFilter(): Promise<ActiveFilter> {
+  const saved = await chrome.storage.local.get([
+    "MAP_ACTIVE_FILTER",
+    "MAP_ACTIVE_WIFI",
+  ]);
+  return (
+    ACTIVE_FILTERS.find((f) => f === saved.MAP_ACTIVE_FILTER) ??
+    (saved.MAP_ACTIVE_WIFI === true ? "wifi" : "all")
   );
-  if (activeCluster.id === "active") renderActiveList(state);
+}
+
+/**
+ * A filter button was pressed: the choice is saved and the occupancy applied
+ * again, not the list alone redrawn, because the tab's count and the
+ * "{n} active" badge follow the filter too.
+ */
+export function setActiveFilter(state: DialogState, filter: ActiveFilter) {
+  if (state.activeFilter === filter) return;
+  state.activeFilter = filter;
+  chrome.storage.local.set({ MAP_ACTIVE_FILTER: filter });
   updateActiveSortControls(state);
+  if (state.occupancyCache) applyOccupancy(state, state.occupancyCache);
+  else if (state.activeCluster.id === "active") renderActiveList(state);
 }
 
 /** The search box changed: the Active list shows the logins that contain it. */
