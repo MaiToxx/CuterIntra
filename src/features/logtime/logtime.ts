@@ -36,6 +36,7 @@ export type { CalendarEvent, EventsByDate, LogtimeConfig } from "./types.ts";
 
 import { AUTH_MODE, getWorkerFeatures, workerFetch } from "../../core/worker.ts";
 import { sanitizeHexColor } from "../../core/security/css-sanitize.ts";
+import { parseIntraDate } from "../../core/intra/intra-date.ts";
 const historyCache = new Map<string, Record<string, number>>();
 const fetchPromiseMap = new Map<string, Promise<void>>();
 
@@ -288,8 +289,7 @@ function groupEventsByDate(
 ): Record<string, CalendarEvent[]> {
   const byDate: Record<string, CalendarEvent[]> = {};
   for (const ev of events) {
-    const iso = ev.begin_at.endsWith("Z") ? ev.begin_at : ev.begin_at + "Z";
-    const d = new Date(iso);
+    const d = parseIntraDate(ev.begin_at);
     const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     if (!byDate[dateKey]) byDate[dateKey] = [];
     byDate[dateKey].push(ev);

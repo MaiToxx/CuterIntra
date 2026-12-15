@@ -224,6 +224,16 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
               </div>
             </div>`}
       </a>
+      ${hasCustom
+        ? html`<button
+            type="button"
+            class="sr-only focus:not-sr-only focus:text-xs focus:underline"
+            aria-pressed="${showingOriginal ? "true" : "false"}"
+            @click="${toggleCustom}"
+          >
+            ${t("Show original avatar")}
+          </button>`
+        : ""}
     </div>
 
     <!-- Level badge -->
@@ -344,11 +354,13 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
       class="list-col shrink-0 flex flex-col justify-center items-end gap-2"
       data-ft-stats-col
     >
-      <div class="flex items-center gap-1.5" data-tip="Wallet">
+      <div class="flex items-center gap-1.5" data-tip="${t("Wallet")}">
         <span
           class="w-5 h-5 shrink-0 opacity-40 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+          aria-hidden="true"
           >${unsafeHTML(svgIcon(WALLET_SVG))}</span
         >
+        <span class="sr-only">${t("Wallet")}</span>
         <span class="text-base font-bold opacity-80 w-14 text-right shrink-0"
           >${friend.wallet}</span
         >
@@ -359,8 +371,10 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
       >
         <span
           class="w-5 h-5 shrink-0 opacity-40 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
+          aria-hidden="true"
           >${unsafeHTML(svgIcon(EVAL_SVG))}</span
         >
+        <span class="sr-only">${t("Evaluation points")}</span>
         <span class="text-base font-bold opacity-80 w-14 text-right shrink-0"
           >${friend.correctionPoints}</span
         >

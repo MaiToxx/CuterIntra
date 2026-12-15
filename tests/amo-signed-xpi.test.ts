@@ -99,9 +99,13 @@ describe("publish.yaml hands a slow signing over to finish-release.yaml", () => 
   };
 
   it("the finisher decides first, and never alongside publish.yaml", () => {
-    // gh run list needs the actions scope; contents: write alone refuses it
-    expect(finish).toMatch(/permissions:\n\s+contents: write\n(\s+#.*\n)*\s+actions: read/);
-    expect(step("What the release lacks")).toContain("node scripts/release-state.mjs");
+    // a plan job decides with a read-only token (gh run list needs the
+    // actions scope); the job that acts needs it, one release per matrix entry
+    expect(finish).toMatch(/plan:\n[\s\S]*?permissions:\n\s+contents: read\n(\s+#.*\n)*\s+actions: read/);
+    expect(finish).toMatch(/finish:\n\s+needs: plan\n/);
+    expect(finish).toContain("release: ${{ fromJSON(needs.plan.outputs.releases) }}");
+    expect(finish).toContain("max-parallel: 1");
+    expect(step("What the releases lack")).toContain("node scripts/release-state.mjs");
     const acting = [
       "Checkout the release",
       "Build the Chrome files",
@@ -112,7 +116,7 @@ describe("publish.yaml hands a slow signing over to finish-release.yaml", () => 
       "Attach the .xpi and publish the Firefox update",
     ];
     for (const name of acting) {
-      expect(step(name), name).toMatch(/if: .*steps\.(state|chrome-build|chrome|amo)\.outputs\./);
+      expect(step(name), name).toMatch(/if: .*(matrix\.release\.|steps\.(chrome-build|chrome|amo)\.outputs\.)/);
     }
     // a shared concurrency group would let a scheduled run cancel a queued release
     expect(finish).not.toMatch(/group: .*publish/);
@@ -148,9 +152,26 @@ describe("publish.yaml hands a slow signing over to finish-release.yaml", () => 
     expect(step("Build the Chrome files")).not.toContain("CRX_PRIVATE_KEY");
   });
 
+  it("the write token never reaches the dependencies' code", () => {
+    // no token kept in .git/config by any checkout, none in a job's env
+    const checkouts = finish.split(/\n(?=      - name: )/).filter((s) => s.includes("actions/checkout@"));
+    expect(checkouts.length).toBe(3);
+    for (const c of checkouts) expect(c).toContain("persist-credentials: false");
+    expect(finish).not.toMatch(/^ {4}env:\n(?: {6}.*\n)*? {6}(GH_TOKEN|PUSH_TOKEN):/m);
+    // the install, the tests and the builds get neither
+    const build = step("Build the Chrome files");
+    expect(build).not.toMatch(/GH_TOKEN|PUSH_TOKEN|github\.token/);
+    for (const name of ["Attach the Chrome files", "Attach the .xpi and publish the Firefox update"]) {
+      expect(step(name), name).not.toMatch(/npm (ci|test|run)/);
+    }
+    for (const p of publish.split(/\n(?=      - name: )/).filter((s) => s.includes("actions/checkout@"))) {
+      expect(p).toContain("persist-credentials: false");
+    }
+  });
+
   it("the finisher fails on a version Mozilla never created or refused, only inside the alarm window", () => {
     const amo = step("Signed .xpi from Mozilla");
-    expect(amo).toContain("ALARM: ${{ steps.state.outputs.amo_alarm }}");
+    expect(amo).toContain("ALARM: ${{ matrix.release.amo_alarm }}");
     expect(amo).toMatch(/2\|4\)[\s\S]*if \[ "\$ALARM" = "true" \]; then echo "::error::\$what\."; exit 1; fi/);
     expect(amo).toContain("*) exit $code ;;");
   });

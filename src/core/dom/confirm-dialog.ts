@@ -2,6 +2,7 @@ import { html, render } from "lit-html";
 import { sharedStylesLink } from "../styles/shared-styles.ts";
 // via src/: the catalog test recognises the import by its "core/i18n/i18n" path
 import { t } from "../../core/i18n/i18n.ts";
+import { dialogFrameClass } from "./dialog-frame.ts";
 
 const DIALOG_ID = "ft-confirm-dialog";
 
@@ -31,7 +32,7 @@ export async function showConfirmDialog(
   const dialog = document.createElement("dialog");
   dialog.id = DIALOG_ID;
   dialog.setAttribute("aria-label", title);
-  dialog.className = "bg-transparent backdrop:bg-black/50";
+  dialog.className = dialogFrameClass();
   dialog.style.padding = "0";
   dialog.style.border = "none";
   dialog.style.borderRadius = "1rem";

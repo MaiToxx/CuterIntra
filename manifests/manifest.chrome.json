@@ -46,6 +46,12 @@
       "matches": [
         "https://*.intra.42.fr/*"
       ],
+      "exclude_matches": [
+        "https://signin.intra.42.fr/*",
+        "https://cdn.intra.42.fr/*",
+        "https://api.intra.42.fr/*",
+        "https://intrapy.intra.42.fr/*"
+      ],
       "js": [
         "hook.js"
       ],
@@ -55,6 +61,12 @@
     {
       "matches": [
         "https://*.intra.42.fr/*"
+      ],
+      "exclude_matches": [
+        "https://signin.intra.42.fr/*",
+        "https://cdn.intra.42.fr/*",
+        "https://api.intra.42.fr/*",
+        "https://intrapy.intra.42.fr/*"
       ],
       "js": [
         "content.js"

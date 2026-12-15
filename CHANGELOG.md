@@ -4,6 +4,26 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+### Fixes 🐛
+
+- The **NEW** badge of an update found earlier comes back after a browser restart. It only came back on a fresh answer from GitHub, not on an unchanged one (the usual case), a recent check or no network.
+- Our windows (settings, confirmations, cluster map, transcript, What's new, Who's going, TIG form...) dim the page as intended and have no white frame: their Tailwind classes had no stylesheet in the Intra's own page.
+- Dates without a timezone from the Intra are read as UTC in one place for the logtime calendar, the calendar feed and the Agenda's guest lists (four separate copies before; a date with an offset or without a time is now read right everywhere).
+- The extension no longer loads on the sign-in page, the CDN (subject PDFs, pictures) and the API hosts (`exclude_matches`).
+
+### Accessibility ♿
+
+- The seat on a profile opens the cluster map from the keyboard (Enter or Space), named as a button.
+- Avatar editor: the picture moves with the arrow keys (Shift for larger steps), + and − zoom, and the zoom buttons have names.
+- Friends: a real button swaps a custom avatar with the 42 picture; wallet and evaluation points are named in text, not only in a tooltip.
+- A custom name colour gets a halo in black or white, whichever contrasts with it, so a dark colour stays readable on a dark card.
+
+### Under the hood 🔧
+
+- Release workflows: no token kept by the checkouts, the write token only on the steps that upload or push; `crx` (6.0.0) and `chrome-webstore-upload-cli` from the lockfile; the Chrome Web Store package built and measured by `release:check`; `finish-release` completes the five latest releases, not only the last one.
+- Icons imported as text lose their comments and whitespace in the bundle (the Font Awesome attribution ships in THIRD_PARTY_NOTICES.txt).
+- Development dependencies: `@vitest/ui` (unused) removed, `vitest` 5.1.2, `npm audit fix`.
+
 ## [1.26.1] - 2026-12-14
 
 ### Removed 🗑️

@@ -22,6 +22,13 @@
  * updates.xml holds one version and never moves backwards: completing an
  * older release (gh workflow run finish-release.yaml -f tag=...) must not
  * announce it over a newer one to the Linux .crx installs.
+ *
+ * The workflows check out without keeping the job's write token in
+ * .git/config (persist-credentials: false), so that `npm ci` and the tests,
+ * which run the dependencies' code, cannot read it. This script gets the
+ * token as PUSH_TOKEN, in the environment of its own step only, and hands it
+ * to git through GIT_CONFIG_* variables of its child processes: nothing is
+ * written to disk and it is not on any command line.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -87,6 +94,21 @@ export async function pushUpdateManifest({
   throw new Error(`could not push ${file} for v${version} after ${tries} tries`);
 }
 
+/**
+ * The environment that lets git authenticate to github.com with `token` (an
+ * Actions token), as actions/checkout does, without touching .git/config.
+ * Empty without a token: a local run uses the user's own credentials.
+ */
+export function gitAuthEnv(token) {
+  if (!token) return {};
+  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+  return {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+  };
+}
+
 async function main() {
   const [file, tag] = process.argv.slice(2);
   const version = tag?.replace(/^v/, "");
@@ -94,8 +116,10 @@ async function main() {
     console.error("usage: node scripts/push-update-manifest.mjs <updates.json|updates.xml> <vX.Y.Z>");
     process.exit(2);
   }
+  const env = { ...process.env, ...gitAuthEnv(process.env.PUSH_TOKEN) };
+  delete env.PUSH_TOKEN;
   const run = (cmd, args) => {
-    const r = spawnSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "inherit", "pipe"] });
+    const r = spawnSync(cmd, args, { encoding: "utf8", env, stdio: ["ignore", "inherit", "pipe"] });
     if (r.stderr) process.stderr.write(r.stderr);
     return { status: r.status ?? 1, stderr: r.stderr };
   };

@@ -43,6 +43,7 @@ import {
 } from "./map-dialog/header.ts";
 import { findClusterForSeat } from "./map-dialog/helpers.ts";
 import { t } from "../../core/i18n/i18n.ts";
+import { dialogFrameClass } from "../../core/dom/dialog-frame.ts";
 
 export {
   applyPseudoCluster,
@@ -151,7 +152,7 @@ async function openClusterDialogImpl(opts?: { seatId?: string }) {
 
   const dialog = Object.assign(document.createElement("dialog"), {
     id: "cluster-map-dialog",
-    className: "bg-transparent backdrop:bg-black/60",
+    className: dialogFrameClass(true),
   });
   dialog.setAttribute("aria-label", t("Cluster map"));
   Object.assign(dialog.style, {

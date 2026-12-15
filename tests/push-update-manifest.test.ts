@@ -7,7 +7,7 @@
  * repaired it.
  */
 import { describe, it, expect, vi } from "vitest";
-import { pushUpdateManifest } from "../scripts/push-update-manifest.mjs";
+import { gitAuthEnv, pushUpdateManifest } from "../scripts/push-update-manifest.mjs";
 
 type Call = [string, string[]];
 
@@ -90,5 +90,21 @@ describe("push-update-manifest", () => {
   it("refuses a file it does not know", async () => {
     const { run } = runner();
     await expect(pushUpdateManifest({ file: "package.json", version: "1.16.1", run, wait: noWait, log })).rejects.toThrow(/unknown/);
+  });
+});
+
+describe("push-update-manifest: the token", () => {
+  it("reaches git through GIT_CONFIG_* variables, the way actions/checkout sends it", () => {
+    const env = gitAuthEnv("ghs_example");
+    expect(env).toEqual({
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+      GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Buffer.from("x-access-token:ghs_example").toString("base64")}`,
+    });
+  });
+
+  it("adds nothing without a token (a local run uses your own credentials)", () => {
+    expect(gitAuthEnv(undefined)).toEqual({});
+    expect(gitAuthEnv("")).toEqual({});
   });
 });

@@ -236,7 +236,7 @@ store zip whose version is above the store's current one (built as in step
 
 ```bash
 EXTENSION_ID=… PUBLISHER_ID=… CLIENT_ID=… CLIENT_SECRET=… REFRESH_TOKEN=… \
-  npx chrome-webstore-upload-cli@4.0.1 upload --source web-ext-artifacts/better-intra-chrome-store.zip
+  npx --no-install chrome-webstore-upload upload --source web-ext-artifacts/better-intra-chrome-store.zip
 ```
 
 ## What a release does then
@@ -245,14 +245,15 @@ Publishing a GitHub release runs `.github/workflows/publish.yaml`, in this
 order:
 
 1. the release tag must name `package.json`'s version, then the release gate
-   (`npm run release:check`: tests, theme and cycle checks, both builds, size
-   budgets, the Chrome smoke test);
+   (`npm run release:check`: tests, theme and cycle checks, the Firefox,
+   Chrome and store builds, size budgets, the Firefox and Chrome smoke tests);
 2. the Chrome zip and `.crx` are attached to the release;
 3. the store package is built from the tag, kept as a run artifact and
    attached as `chrome-web-store-upload.zip`;
 4. `updates.xml` is updated (Linux `.crx` installs);
 5. with the five secrets, the store package is uploaded and submitted for
-   review (`chrome-webstore-upload-cli` 4, Chrome Web Store API v2; the v1.1
+   review (`chrome-webstore-upload-cli` 4, a devDependency of the lockfile,
+   Chrome Web Store API v2; the v1.1
    API it replaces stops on 15 October 2026);
 6. last, the Firefox build goes to Mozilla for signing; once signed, the
    `.xpi` is attached and `updates.json` updated. When Mozilla takes longer

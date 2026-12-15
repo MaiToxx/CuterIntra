@@ -18,6 +18,7 @@ import { getConfig } from "../../core/config.ts";
 import { sharedStylesLink } from "../../core/styles/shared-styles.ts";
 import { WORKER_HOST } from "../../core/worker.ts";
 import { t } from "../../core/i18n/i18n.ts";
+import { dialogFrameClass } from "../../core/dom/dialog-frame.ts";
 
 export const PRIVACY_POLICY_URL = `${__REPO_URL__}/blob/main/PRIVACY.md`;
 
@@ -93,7 +94,7 @@ function showDisclosureDialog(theme: "light" | "dark"): Promise<boolean> {
   // Not aria-labelledby: the title is inside the shadow root, where an id
   // of the page cannot point.
   dialog.setAttribute("aria-label", t("Before you sign in"));
-  dialog.className = "bg-transparent backdrop:bg-black/50";
+  dialog.className = dialogFrameClass();
   Object.assign(dialog.style, {
     padding: "0",
     border: "none",

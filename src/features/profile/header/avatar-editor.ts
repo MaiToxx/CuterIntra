@@ -1,6 +1,7 @@
 import { html, TemplateResult } from "lit-html";
 import { cssUrl, sanitizeCssColor } from "../../../core/security/css-sanitize.ts";
 import { localPreviewUrl } from "./local-preview.ts";
+import { t } from "../../../core/i18n/i18n.ts";
 
 const TRANSPARENT = new Set(["transparent"]);
 
@@ -17,6 +18,9 @@ const SCALE_MIN = 50;
 const SCALE_MAX = 200;
 const SCALE_STEP = 5;
 const PREVIEW_SIZE = 208;
+/** One arrow key press moves the picture this many percent, ten with Shift. */
+const POS_STEP = 2;
+const POS_STEP_LARGE = 10;
 
 export function renderAvatarEditor(
   state: AvatarEditorState,
@@ -37,8 +41,12 @@ export function renderAvatarEditor(
       <div
         id="ft-avatar-preview"
         style="width:${PREVIEW_SIZE}px;height:${PREVIEW_SIZE}px;border-radius:9999px;background-image:${image};background-size:${state.scale}%;background-position:${state.posX}% ${state.posY}%;background-color:${sanitizeCssColor(state.bgColor, TRANSPARENT) || "transparent"};background-repeat:no-repeat;${decoBoxShadow}cursor:grab;flex-shrink:0;user-select:none;touch-action:none;"
+        tabindex="0"
+        role="group"
+        aria-label="${t("Picture position: arrow keys move it, + and − zoom")}"
         @pointerdown="${onPreviewPointerDown(onUpdate)}"
         @wheel="${onPreviewWheel(onUpdate, state)}"
+        @keydown="${onPreviewKeyDown(onUpdate, state)}"
       ></div>
     </div>
     <div class="w-full flex flex-col gap-2">
@@ -46,7 +54,9 @@ export function renderAvatarEditor(
         <span class="text-xs opacity-60">Zoom</span>
         <div class="flex items-center gap-1">
           <button
+            type="button"
             class="btn btn-xs btn-ghost"
+            aria-label="${t("Zoom out")}"
             ?disabled="${state.scale <= SCALE_MIN}"
             @click="${() => {
               const s = Math.max(SCALE_MIN, state.scale - SCALE_STEP);
@@ -59,7 +69,9 @@ export function renderAvatarEditor(
             >${state.scale}%</span
           >
           <button
+            type="button"
             class="btn btn-xs btn-ghost"
+            aria-label="${t("Zoom in")}"
             ?disabled="${state.scale >= SCALE_MAX}"
             @click="${() => {
               const s = Math.min(SCALE_MAX, state.scale + SCALE_STEP);
@@ -139,6 +151,46 @@ function onPreviewPointerDown(
     el.addEventListener("pointerup", onEnd);
     el.addEventListener("pointercancel", onEnd);
     el.addEventListener("lostpointercapture", onEnd);
+  };
+}
+
+const clampPercent = (v: number) => Math.round(Math.max(0, Math.min(100, v)));
+const clampScale = (v: number) => Math.max(SCALE_MIN, Math.min(SCALE_MAX, v));
+
+/**
+ * The drag and the wheel, from the keyboard: arrows move the picture the way
+ * a drag in that direction does (Shift for larger steps), + and - zoom.
+ */
+export function onPreviewKeyDown(
+  onUpdate: (changes: Partial<AvatarEditorState>) => void,
+  state: AvatarEditorState,
+) {
+  return (e: KeyboardEvent) => {
+    // Ctrl/Cmd with + or - is the browser's own zoom: never ours to take
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "−") {
+      e.preventDefault();
+      const delta = e.key === "+" || e.key === "=" ? SCALE_STEP : -SCALE_STEP;
+      const scale = clampScale(state.scale + delta);
+      if (scale !== state.scale) onUpdate({ scale });
+      return;
+    }
+    const dir: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const d = dir[e.key];
+    if (!d) return;
+    e.preventDefault();
+    // as in a drag: background-position moves the other way once the picture
+    // is larger than the circle
+    const sign = state.scale < 100 ? 1 : -1;
+    const step = (e.shiftKey ? POS_STEP_LARGE : POS_STEP) * sign;
+    const posX = clampPercent(state.posX + d[0] * step);
+    const posY = clampPercent(state.posY + d[1] * step);
+    if (posX !== state.posX || posY !== state.posY) onUpdate({ posX, posY });
   };
 }
 

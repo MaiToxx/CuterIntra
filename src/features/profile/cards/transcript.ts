@@ -8,6 +8,7 @@ import { getEffectiveTheme, THEMES } from "../../../core/theme/theme-manager.ts"
 import { loadCampusData, TranscriptEntry } from "../../campus/campus.ts";
 import { sharedStylesLink } from "../../../core/styles/shared-styles.ts";
 import { t } from "../../../core/i18n/i18n.ts";
+import { dialogFrameClass } from "../../../core/dom/dialog-frame.ts";
 
 async function openTranscriptDialog(
   login: string,
@@ -25,16 +26,10 @@ async function openTranscriptDialog(
 
   const dialog = Object.assign(document.createElement("dialog"), {
     id: "ft-transcript-dialog",
-    className: "bg-transparent",
+    className: dialogFrameClass(),
   });
   dialog.setAttribute("aria-label", t("Transcript"));
 
-  const backdropStyle = document.createElement("style");
-  backdropStyle.textContent = `#ft-transcript-dialog::backdrop { background: rgba(0,0,0,0.5); }`;
-  if (!document.getElementById("ft-ts-backdrop-style")) {
-    backdropStyle.id = "ft-ts-backdrop-style";
-    document.head.appendChild(backdropStyle);
-  }
   Object.assign(dialog.style, {
     width: "min(320px, calc(100dvw - 2rem))",
     maxHeight: "80vh",

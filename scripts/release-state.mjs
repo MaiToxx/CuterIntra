@@ -3,11 +3,19 @@
  * workflow, every half hour.
  *
  *   GH_TOKEN=... GITHUB_REPOSITORY=owner/name HAS_AMO=true HAS_CRX=true \
- *     node scripts/release-state.mjs [tag]      # default: the latest release
+ *     node scripts/release-state.mjs [tag]      # default: the RECENT_RELEASES latest
  *
- * Writes tag, version, need_chrome, need_xpi, need_updates_xml and amo_alarm
- * to $GITHUB_OUTPUT (to stdout without it), and a notice for anything it
- * holds back.
+ * Writes `releases` to $GITHUB_OUTPUT (to stdout without it): a JSON list of
+ * the releases that need something, each with tag, version, need_chrome,
+ * need_xpi, need_updates_xml and amo_alarm, the matrix of the workflow's
+ * second job. A notice for anything it holds back.
+ *
+ * It used to look at the latest release only: with three releases in 45
+ * minutes, a .xpi Mozilla held back for an older one was never attached and
+ * never reached updates.json. Older releases get their .xpi and their
+ * updates.json entry; only the latest gets Chrome files rebuilt (an older zip
+ * or .crx is never offered by the update check), and updates.xml never moves
+ * backwards (scripts/push-update-manifest.mjs).
  *
  * It holds everything back while a publish.yaml run for the tag is not
  * finished, and while the release is younger than SETTLE_MS. Both workflows
@@ -49,6 +57,9 @@ export const AMO_ALARM_UNTIL_MS = 24 * 60 * 60 * 1000;
  * manual run still builds). The .xpi has no such limit: AMO can take days.
  */
 export const CHROME_RETRY_UNTIL_MS = 24 * 60 * 60 * 1000;
+
+/** How many of the latest releases a scheduled run looks at. */
+export const RECENT_RELEASES = 5;
 
 /** Numeric dotted-version compare: <0 if a < b, 0 if equal, >0 if a > b. */
 export function compareVersions(a, b) {
@@ -170,6 +181,45 @@ export function collect({ gh, repo, tag, hasAmo, hasCrx }) {
   };
 }
 
+/**
+ * The tags of the RECENT_RELEASES latest published releases, newest first.
+ * Prereleases are left out, as `gh release view` without a tag did: one
+ * published after a release whose Chrome files failed would have taken its
+ * place as the latest, and that release would never have got them.
+ */
+export function recentTags({ gh, repo, limit = RECENT_RELEASES }) {
+  const list = JSON.parse(
+    gh([
+      "release", "list", "--repo", repo, "--exclude-drafts", "--exclude-pre-releases",
+      "--limit", String(limit), "--json", "tagName,publishedAt,isPrerelease",
+    ]),
+  );
+  return list
+    .filter((r) => typeof r?.tagName === "string" && r.tagName && r.isPrerelease !== true)
+    .sort((a, b) => Date.parse(b.publishedAt ?? "") - Date.parse(a.publishedAt ?? ""))
+    .map((r) => r.tagName);
+}
+
+/**
+ * What every release of `factsList` (newest first) needs, as the workflow's
+ * matrix: only the releases with something to do. Older releases are never
+ * given Chrome files on a scheduled run.
+ */
+export function planReleases(factsList, { hasAmo, hasCrx, manual = false, now = Date.now() }) {
+  const releases = [];
+  const notices = [];
+  factsList.forEach((facts, i) => {
+    const { outputs, notices: own } = releaseState({ ...facts, hasAmo, hasCrx, manual, now });
+    notices.push(...own);
+    if (i > 0 && !manual && outputs.need_chrome) {
+      outputs.need_chrome = false;
+      notices.push(`${facts.tag} has no Chrome files, but a newer release is out: left without them.`);
+    }
+    if (outputs.need_chrome || outputs.need_xpi || outputs.need_updates_xml) releases.push(outputs);
+  });
+  return { releases, notices };
+}
+
 function main() {
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo) {
@@ -179,16 +229,17 @@ function main() {
   const hasAmo = process.env.HAS_AMO === "true";
   const hasCrx = process.env.HAS_CRX === "true";
   const gh = (args) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  const facts = collect({ gh, repo, tag: process.argv[2] || "", hasAmo, hasCrx });
-  const { outputs, notices } = releaseState({
-    ...facts,
+  const tag = process.argv[2] || "";
+  const tags = tag ? [tag] : recentTags({ gh, repo });
+  const factsList = tags.map((t) => collect({ gh, repo, tag: t, hasAmo, hasCrx }));
+  const { releases, notices } = planReleases(factsList, {
     hasAmo,
     hasCrx,
     manual: process.env.GITHUB_EVENT_NAME === "workflow_dispatch",
   });
-  console.log(`release ${facts.tag} has: ${facts.assets.join(" ") || "(no files)"}`);
+  for (const facts of factsList) console.log(`release ${facts.tag} has: ${facts.assets.join(" ") || "(no files)"}`);
   for (const n of notices) console.log(`::notice::${n}`);
-  const lines = Object.entries(outputs).map(([k, v]) => `${k}=${v}`).join("\n") + "\n";
+  const lines = `releases=${JSON.stringify(releases)}\n`;
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, lines);
   else process.stdout.write(lines);
 }

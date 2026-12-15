@@ -28,6 +28,7 @@ import {
   type CloudDiff,
   type PushResult,
 } from "./account.ts";
+import { dialogFrameClass } from "../../core/dom/dialog-frame.ts";
 
 const DIALOG_ID = "ft-sync-conflict";
 
@@ -155,7 +156,7 @@ export async function showSyncConflictDialog(diff: CloudDiff): Promise<ConflictC
   const dialog = document.createElement("dialog");
   dialog.id = DIALOG_ID;
   dialog.setAttribute("aria-label", title);
-  dialog.className = "bg-transparent backdrop:bg-black/50";
+  dialog.className = dialogFrameClass();
   dialog.style.cssText =
     "padding:0;border:none;border-radius:1rem;max-width:34rem;width:calc(100dvw - 2rem);";
   const host = document.createElement("div");

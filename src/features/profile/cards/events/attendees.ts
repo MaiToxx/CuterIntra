@@ -19,6 +19,7 @@
 import { html, nothing, render } from "lit-html";
 import { getConfig } from "../../../../core/config.ts";
 import { intlLocale, t } from "../../../../core/i18n/i18n.ts";
+import { parseIntraDate } from "../../../../core/intra/intra-date.ts";
 import { sharedStylesLink } from "../../../../core/styles/shared-styles.ts";
 import { getEffectiveTheme } from "../../../../core/theme/theme-manager.ts";
 import { workerFetch } from "../../../../core/worker.ts";
@@ -26,6 +27,7 @@ import { fetchOwnEvents } from "../../../calendar/own-events.ts";
 import { getFriendsList } from "../../../friends/friends.ts";
 import type { CalendarEvent } from "../../../logtime/types.ts";
 import { cdnImage, ownSession } from "../evaluations-api.ts";
+import { dialogFrameClass } from "../../../../core/dom/dialog-frame.ts";
 
 const LINK_CLASS = "ft-attendees-link";
 const DIALOG_ID = "ft-attendees-dialog";
@@ -81,17 +83,16 @@ export async function fetchEventAttendees(eventId: number): Promise<AttendeesRes
   return { ok: true, attendees, more: body.more === true };
 }
 
-const asDate = (iso: string): Date => new Date(/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
 
 /** The events one can still ask about, soonest first; exams left out. */
 export function listableEvents(events: CalendarEvent[], now = Date.now()): CalendarEvent[] {
   return events
     .filter((e) => {
       if (e.kind === "exam" || !Number.isInteger(e.id) || e.id <= 0) return false;
-      const end = asDate(e.end_at || e.begin_at).getTime();
+      const end = parseIntraDate(e.end_at || e.begin_at).getTime();
       return Number.isFinite(end) && now - end <= AFTER_END_MS;
     })
-    .sort((a, b) => asDate(a.begin_at).getTime() - asDate(b.begin_at).getTime());
+    .sort((a, b) => parseIntraDate(a.begin_at).getTime() - parseIntraDate(b.begin_at).getTime());
 }
 
 /** Friends first, then by login. */
@@ -128,7 +129,7 @@ export function matchEvents(text: string, events: CalendarEvent[]): CalendarEven
 }
 
 function when(iso: string): string {
-  return asDate(iso).toLocaleString(intlLocale("en-GB"), {
+  return parseIntraDate(iso).toLocaleString(intlLocale("en-GB"), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -238,7 +239,7 @@ export async function openAttendeesDialog(event: EventRef): Promise<void> {
   const dialog = document.createElement("dialog");
   dialog.id = DIALOG_ID;
   dialog.setAttribute("aria-label", event.name || t("Who's going"));
-  dialog.className = "bg-transparent backdrop:bg-black/50";
+  dialog.className = dialogFrameClass();
   dialog.style.cssText =
     "padding:0;border:none;border-radius:1rem;max-width:28rem;width:calc(100dvw - 2rem);";
   const host = document.createElement("div");
@@ -354,7 +355,7 @@ export async function initEventAttendees(): Promise<void> {
   // The Agenda lists what is coming: an event that ended is not one of its cards.
   const now = Date.now();
   const events = (await listableOwnEvents()).filter(
-    (e) => !(asDate(e.end_at || e.begin_at).getTime() < now),
+    (e) => !(parseIntraDate(e.end_at || e.begin_at).getTime() < now),
   );
   // Cards of one name are taken in page order, events in date order: the
   // second card of a weekly talk is its second date, not the first again.

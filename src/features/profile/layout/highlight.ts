@@ -4,6 +4,7 @@ import { normalizeSeatId } from "../../clusters/map-dialog/seats.ts";
 import { getConfig } from "../../../core/config.ts";
 import { watchDom } from "../../../core/dom/dom-wait.ts";
 import { css } from "../../../core/dom/css.ts";
+import { t } from "../../../core/i18n/i18n.ts";
 
 /** The unique ID for the injected stylesheet. */
 const GLOW_STYLE_ID = "ft-glow-styles";
@@ -208,11 +209,11 @@ const processedLabels = new WeakSet<HTMLElement>();
 
 const ON_PROFILE_HOST = /^profile(-v3)?\.intra\.42\.fr$/.test(location.hostname);
 
-const isSeatLike = (t: string) =>
-  !!t &&
-  t !== "unavailable" &&
-  (CLUSTERS.some((c) => c.name && t.startsWith(c.name.toLowerCase())) ||
-    /^[a-z0-9]+-\w+/.test(t));
+const isSeatLike = (text: string) =>
+  !!text &&
+  text !== "unavailable" &&
+  (CLUSTERS.some((c) => c.name && text.startsWith(c.name.toLowerCase())) ||
+    /^[a-z0-9]+-\w+/.test(text));
 
 /**
  * Intercepts clicks on the profile seat badge (and any link to the native
@@ -235,11 +236,11 @@ function installSeatClickGuard() {
         // Intra host, and "ft-irc" or "2026-11-22" in a `.value` elsewhere
         // looks like a seat too.
         if (ON_PROFILE_HOST && node.classList.contains("value")) {
-          const t = node.textContent?.trim().toLowerCase() || "";
-          if (isSeatLike(t)) {
+          const text = node.textContent?.trim().toLowerCase() || "";
+          if (isSeatLike(text)) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            openClusterDialog({ seatId: t });
+            openClusterDialog({ seatId: text });
             return;
           }
         }
@@ -284,20 +285,42 @@ export async function handleProfileRedirect() {
 
   processedLabels.add(label);
 
-  const onLabelClick = (e: MouseEvent) => {
+  const onLabelClick = (e: Event) => {
     e.preventDefault();
     e.stopPropagation();
     openClusterDialog({ seatId: seatText });
   };
 
   label.style.cursor = "pointer";
-  label.addEventListener("mouseenter", () => {
+  const underline = () => {
     label.style.textDecoration = "underline";
-  });
-  label.addEventListener("mouseleave", () => {
+  };
+  const plain = () => {
     label.style.textDecoration = "";
-  });
+  };
+  label.addEventListener("mouseenter", underline);
+  label.addEventListener("mouseleave", plain);
   label.addEventListener("click", onLabelClick);
+  makeKeyboardButton(label, t("View {seat} on cluster map", { seat: seatText }), onLabelClick);
+  label.addEventListener("focus", underline);
+  label.addEventListener("blur", plain);
+}
+
+/**
+ * Reachable and usable from the keyboard: a tab stop announced as a button,
+ * Enter and Space acting as a click. A link already is a tab stop and keeps
+ * its own role.
+ */
+function makeKeyboardButton(el: HTMLElement, label: string, activate: (e: Event) => void): void {
+  if (!(el instanceof HTMLAnchorElement && el.hasAttribute("href"))) {
+    el.setAttribute("role", "button");
+    el.tabIndex = 0;
+  }
+  el.setAttribute("aria-label", label);
+  el.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    activate(e);
+  });
 }
 
 /**

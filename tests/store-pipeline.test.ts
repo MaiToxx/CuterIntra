@@ -41,7 +41,7 @@ function indexOf(list: Step[], name: string): number {
 }
 
 /** The first step that ships something: a signed file, a release file, a store upload, a manifest push. */
-const RISKY = /crx@|cmd: sign|action-gh-release|chrome-webstore-upload|git push|push-update-manifest/;
+const RISKY = /crx pack|cmd: sign|action-gh-release|chrome-webstore-upload|git push|push-update-manifest/;
 
 /** The commands of an npm script chained with &&, in order. */
 const chain = (script: string): string[] => String(pkg.scripts[script] ?? "").split(/\s*&&\s*/);
@@ -50,12 +50,14 @@ describe("publish.yaml: release gate", () => {
   it("release:check chains every check, both builds before the budgets, and the Chrome smoke test", () => {
     const cmds = chain("release:check");
     const at = (cmd: string) => cmds.findIndex((c) => c.startsWith(cmd));
-    for (const cmd of ["npm test", "npm run check:themes", "npm run check:cycles", "npm run build:firefox", "npm run build:chrome", "npm run check:size"]) {
+    for (const cmd of ["npm test", "npm run check:themes", "npm run check:cycles", "npm run build:firefox", "npm run build:chrome", "npm run build:chrome-store", "npm run check:size"]) {
       expect(at(cmd), cmd).toBeGreaterThan(-1);
     }
     // the size budgets hold both builds to the same numbers
     expect(at("npm run check:size")).toBeGreaterThan(at("npm run build:firefox"));
     expect(at("npm run check:size")).toBeGreaterThan(at("npm run build:chrome"));
+    // and the Chrome Web Store package, which went out unbuilt by the gate
+    expect(at("npm run check:size")).toBeGreaterThan(at("npm run build:chrome-store"));
     // the only browser test: in the gate, after the Chrome build, and with no
     // exception for any exit code (a crash or a runner without Chrome fails)
     const smoke = at("node scripts/firefox-smoke.mjs dist-chrome --browser chrome");
@@ -87,11 +89,15 @@ describe("publish.yaml: release gate", () => {
     expect(pre.text).toContain("--prerelease");
   });
 
-  it("pins what it runs: no action on a branch, exact versions for npx tools", () => {
+  it("pins what it runs: no action on a branch, npx tools from the lockfile only", () => {
     expect(workflow).not.toMatch(/uses: \S+@(main|master)\b/);
-    for (const m of workflow.matchAll(/npx --yes (\S+)/g)) {
-      expect(m[1], m[1]).toMatch(/@\d+\.\d+\.\d+$/);
-    }
+    // `npx --yes pkg@x.y.z` fetched a package nobody's lockfile vouched for,
+    // in the job that holds the .crx key and the store credentials
+    expect(workflow).not.toMatch(/npx --yes/);
+    const dev = pkg.devDependencies as Record<string, string>;
+    expect(dev.crx).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(dev["chrome-webstore-upload-cli"]).toMatch(/^4\.\d+\.\d+$/);
+    expect(workflow).toContain("npx --no-install crx pack");
   });
 
   it("pushes the update manifests through the retrying script, never with a bare git push", () => {
@@ -155,9 +161,9 @@ describe("publish.yaml: Chrome Web Store", () => {
 
   it("uploads and submits through chrome-webstore-upload-cli 4 (API v2), with no subcommand", () => {
     const run = /run: (.+)/.exec(publish.text)?.[1] ?? "";
-    expect(run).toMatch(/^npx --yes chrome-webstore-upload-cli@4\.\d+\.\d+ --source chrome-web-store-upload\.zip$/);
+    expect(run).toMatch(/^npx --no-install chrome-webstore-upload --source chrome-web-store-upload\.zip$/);
     // v4: `upload` never publishes, --auto-publish is gone
-    expect(run).not.toMatch(/\bupload --|--auto-publish/);
+    expect(run).not.toMatch(/ upload --|--auto-publish/);
     expect(publish.text).toContain("PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}");
   });
 

@@ -44,6 +44,7 @@ import { deleteUnusedUploads } from "./upload-cleanup.ts";
 import { clearLocalPreview, paintLocalPreview } from "./local-preview.ts";
 import FORTY_TWO_SVG from "../../../assets/svg/42_Logo.svg?raw";
 import { t } from "../../../core/i18n/i18n.ts";
+import { dialogFrameClass } from "../../../core/dom/dialog-frame.ts";
 
 let activeTab: ProfileTab = "avatar";
 
@@ -239,7 +240,7 @@ export const createSettingsModal = async (
 
   const dialog = Object.assign(document.createElement("dialog"), {
     id: "profile-modal-host",
-    className: "bg-transparent backdrop:bg-black/50",
+    className: dialogFrameClass(),
   });
   dialog.setAttribute("aria-label", t("Edit my profile visuals"));
   Object.assign(dialog.style, {

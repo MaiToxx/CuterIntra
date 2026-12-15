@@ -18,7 +18,7 @@
  * and every declaration is !important: we win on specificity, whatever the
  * order of the stylesheets.
  */
-import { BG_PRESETS, FONT_PRESETS } from "../../customize/customize.ts";
+import { BG_PRESETS, FONT_PRESETS, contrastForeground } from "../../customize/customize.ts";
 import {
   AVATAR_SELECTOR,
   BACKGROUND_SELECTOR,
@@ -140,6 +140,17 @@ function clippedToText(image: string): string[] {
   ];
 }
 
+/**
+ * A halo around text of colour `hex` in black or white, whichever contrasts
+ * with it best. A name colour is chosen by the profile's owner and read by
+ * every visitor over a banner nobody picked it for: #1a1a2e on a dark card,
+ * or a pale yellow on a light banner, was not readable.
+ */
+function contrastHalo(hex: string): string {
+  const halo = contrastForeground(hex);
+  return `0 0 2px hsl(${halo} / 0.8), 0 1px 5px hsl(${halo} / 0.5)`;
+}
+
 function nameRules(x: ProfileExtras, sheet: Sheet): void {
   const sel = scope(NAME_SELECTOR);
   const c1 = hex(x.nameColor);
@@ -150,7 +161,7 @@ function nameRules(x: ProfileExtras, sheet: Sheet): void {
       sheet.rules.push(rule(sel, ["color: hsl(var(--primary))"]));
       break;
     case "custom":
-      if (c1) sheet.rules.push(rule(sel, [`color: ${c1}`]));
+      if (c1) sheet.rules.push(rule(sel, [`color: ${c1}`, `text-shadow: ${contrastHalo(c1)}`]));
       break;
     case "gradient":
       if (c1 && c2) {

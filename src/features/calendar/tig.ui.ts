@@ -25,6 +25,7 @@ import {
   upcomingTigs,
   type Tig,
 } from "./tig.ts";
+import { dialogFrameClass } from "../../core/dom/dialog-frame.ts";
 
 const ADD_ID = "ft-tig-add";
 const LIST_ID = "ft-tig-list";
@@ -63,7 +64,7 @@ export async function openTigDialog(): Promise<void> {
   const dialog = document.createElement("dialog");
   dialog.id = DIALOG_ID;
   dialog.setAttribute("aria-label", t("Your TIGs"));
-  dialog.className = "bg-transparent backdrop:bg-black/50";
+  dialog.className = dialogFrameClass();
   dialog.style.cssText =
     "padding:0;border:none;border-radius:1rem;max-width:26rem;width:calc(100dvw - 2rem);";
   const host = document.createElement("div");

@@ -162,7 +162,9 @@ describe("update check", () => {
     expect(store[UPDATE_KEY]).toEqual(info);
     // not a completed check: the next wake may try again
     expect(store[UPDATE_CHECK_META_KEY]).toBeUndefined();
-    expect(action.setBadgeText).not.toHaveBeenCalled();
+    // never cleared; shown again from storage, as after any restart
+    expect(action.setBadgeText).not.toHaveBeenCalledWith({ text: "" });
+    expect(action.setBadgeText).toHaveBeenCalledWith({ text: "NEW" });
   });
 
   it("isUpdateCheckFresh treats a clock set back as stale", () => {

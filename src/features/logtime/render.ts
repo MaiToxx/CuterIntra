@@ -27,6 +27,7 @@ import {
 import { sharedStylesLink } from "../../core/styles/shared-styles.ts";
 import { escapeHtml } from "../../core/dom/tooltip.ts";
 import { TIG_COLOR, TIG_KIND } from "../calendar/tig.ts";
+import { parseIntraDate } from "../../core/intra/intra-date.ts";
 import LOGTIME_CSS from "./logtime.css?inline";
 import VIEW_NORMAL_SVG from "../../assets/svg/view-normal.svg?raw";
 import VIEW_COMPACT_SVG from "../../assets/svg/view-compact.svg?raw";
@@ -66,9 +67,7 @@ function buildDayTooltipHtml(
           ? `https://profile.intra.42.fr/exams/${e.id}`
           : `https://profile.intra.42.fr/events/${e.id}`;
       const color = isTig ? TIG_COLOR : e.is_subscribed ? "rgb(34,197,94)" : "#ed8179";
-      const time = new Date(
-        e.begin_at.endsWith("Z") ? e.begin_at : e.begin_at + "Z",
-      ).toLocaleTimeString(intlLocale("en-US"), {
+      const time = parseIntraDate(e.begin_at).toLocaleTimeString(intlLocale("en-US"), {
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,

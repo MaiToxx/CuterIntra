@@ -32,6 +32,8 @@ import { resolveLang, setLang, t } from "./core/i18n/i18n.ts";
 // ---------------------------------------------------------------------------
 const UPDATE_ALARM = "better-intra-update-check";
 const UPDATE_PERIOD_MINUTES = 6 * 60;
+/** The badge colour of an update found by the release check (42 teal). */
+const UPDATE_BADGE_COLOR = "#00babc";
 const RELEASES_API = __REPO_RELEASES_API__;
 /** Delay between a new CLOUD_TOKEN and the Intra tabs reload (see onChanged). */
 const RELOAD_AFTER_LOGIN_DELAY_MS = 500;
@@ -78,11 +80,17 @@ async function updateBadgeText(): Promise<string> {
   return t("NEW");
 }
 
-/** The language changed: a badge already up follows it. */
-async function relabelUpdateBadge(): Promise<void> {
+/**
+ * Shows the badge again for an update already found: the browser forgets a
+ * badge when it exits, and the start-up check only sets it on a fresh answer
+ * from GitHub (not on a 304, a check still fresh, or no network). Also how a
+ * badge already up follows a change of language.
+ */
+async function showStoredUpdateBadge(): Promise<void> {
   try {
     const store = await chrome.storage.local.get(UPDATE_KEY);
     if (!store[UPDATE_KEY]) return;
+    await chrome.action.setBadgeBackgroundColor({ color: UPDATE_BADGE_COLOR });
     await chrome.action.setBadgeText({ text: await updateBadgeText() });
   } catch {
     /* best effort */
@@ -142,7 +150,7 @@ async function runUpdateCheck(meta: UpdateCheckMeta | null): Promise<void> {
         [UPDATE_KEY]: info,
         [UPDATE_CHECK_META_KEY]: nextMeta,
       });
-      await chrome.action.setBadgeBackgroundColor({ color: "#00babc" });
+      await chrome.action.setBadgeBackgroundColor({ color: UPDATE_BADGE_COLOR });
       await chrome.action.setBadgeText({ text: await updateBadgeText() });
     } else {
       await chrome.storage.local.remove(UPDATE_KEY);
@@ -207,6 +215,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 if (!__STORE_BUILD__) {
   chrome.runtime.onStartup.addListener(() => {
     void ensureUpdateAlarm();
+    void showStoredUpdateBadge();
     void checkForUpdate();
   });
 
@@ -221,7 +230,7 @@ chrome.storage.onChanged.addListener((changes) => {
     // the popup (FT_INTRA_LOGIN) before its tab is torn down by the reload.
     setTimeout(() => void reloadIntraTabs(), RELOAD_AFTER_LOGIN_DELAY_MS);
   }
-  if ("UI_LANGUAGE" in changes) void relabelUpdateBadge();
+  if ("UI_LANGUAGE" in changes) void showStoredUpdateBadge();
 });
 
 /**

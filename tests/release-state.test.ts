@@ -12,6 +12,9 @@ import path from "node:path";
 import {
   releaseState,
   collect,
+  planReleases,
+  recentTags,
+  RECENT_RELEASES,
   jsonVersions,
   xmlVersions,
   compareVersions,
@@ -221,5 +224,54 @@ describe("release-state: what it asks GitHub", () => {
       throw Object.assign(new Error("HTTP 502"), { stderr: "gh: Bad Gateway (HTTP 502)" });
     });
     expect(() => collect({ gh, repo: "o/r", tag: "", hasAmo: true, hasCrx: true })).toThrow(/502/);
+  });
+});
+
+describe("release-state: the recent releases, not only the latest", () => {
+  const facts = (tag: string, assets: string[], publishedAt = ago(2 * 60 * MIN)) => ({
+    ...base,
+    tag,
+    assets,
+    publishedAt,
+    updatesJson: updatesJson("1.16.2", "1.16.1"),
+    updatesXml: updatesXml("1.16.2"),
+  });
+  const noXpi = ["better-intra-chrome.zip", "better-intra.crx"];
+  const noChrome = ["better-intra.xpi"];
+  const opts = { hasAmo: true, hasCrx: true, now: NOW };
+
+  it("completes an older release's .xpi that Mozilla approved after a newer release came out", () => {
+    const { releases } = planReleases([facts("v1.16.2", ALL), facts("v1.16.1", noXpi)], opts);
+    expect(releases).toHaveLength(1);
+    expect(releases[0]).toMatchObject({ tag: "v1.16.1", need_xpi: true, need_chrome: false });
+  });
+
+  it("rebuilds Chrome files for the latest release only, unless run by hand", () => {
+    const list = [facts("v1.16.2", noChrome), facts("v1.16.1", noChrome)];
+    const scheduled = planReleases(list, opts);
+    expect(scheduled.releases.map((r) => [r.tag, r.need_chrome])).toEqual([["v1.16.2", true]]);
+    expect(scheduled.notices.join(" ")).toMatch(/v1\.16\.1 has no Chrome files, but a newer release is out/);
+    const manual = planReleases(list, { ...opts, manual: true });
+    expect(manual.releases.map((r) => r.tag)).toEqual(["v1.16.2", "v1.16.1"]);
+  });
+
+  it("an empty list when every release is complete", () => {
+    expect(planReleases([facts("v1.16.2", ALL), facts("v1.16.1", ALL)], opts).releases).toEqual([]);
+  });
+
+  it("asks GitHub for the latest published releases, newest first", () => {
+    const gh = vi.fn(() =>
+      JSON.stringify([
+        { tagName: "v1.16.1", publishedAt: "2026-09-24T10:00:00Z" },
+        { tagName: "v1.16.2", publishedAt: "2026-09-24T12:00:00Z" },
+        { tagName: "", publishedAt: "2026-09-24T13:00:00Z" },
+        { tagName: "v1.17.0-rc1", publishedAt: "2026-09-24T14:00:00Z", isPrerelease: true },
+      ]),
+    );
+    // a prerelease never takes the latest release's place
+    expect(recentTags({ gh, repo: "o/r" })).toEqual(["v1.16.2", "v1.16.1"]);
+    expect(gh.mock.calls[0][0]).toEqual(
+      expect.arrayContaining(["release", "list", "--exclude-drafts", "--exclude-pre-releases", "--limit", String(RECENT_RELEASES)]),
+    );
   });
 });

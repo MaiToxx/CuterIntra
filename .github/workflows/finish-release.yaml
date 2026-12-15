@@ -1,4 +1,4 @@
-# Completes the latest release when publish.yaml could not: attaches the
+# Completes the recent releases when publish.yaml could not: attaches the
 # Chrome files if they are missing, and the signed Firefox .xpi as soon as
 # Mozilla approves it (AMO can hold an update for a manual review that lasts
 # hours or days; publish.yaml only waits so long), and writes an update
@@ -19,59 +19,96 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to complete (default: the latest release)"
+        description: "Release tag to complete (default: the five latest releases)"
         required: false
 
 concurrency:
   group: finish-release
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  # gh run list: is a publish.yaml run for the tag still going?
-  actions: read
+permissions: {}
 
 jobs:
-  finish:
+  # Which of the recent releases need something (scripts/release-state.mjs):
+  # a read-only token, and no dependency installed.
+  plan:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      HAS_AMO: ${{ secrets.AMO_SIGN_KEY != '' && secrets.AMO_SIGN_SECRET != '' }}
-      HAS_CRX: ${{ secrets.CRX_PRIVATE_KEY != '' }}
+    permissions:
+      contents: read
+      # gh run list: is a publish.yaml run for the tag still going?
+      actions: read
+    outputs:
+      releases: ${{ steps.state.outputs.releases }}
     steps:
-      # main for the scripts and the manifests, the release tag (in release/)
-      # for what is built
       - name: Checkout main
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "26"
 
-      - name: What the release lacks
+      - name: What the releases lack
         id: state
         env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_AMO: ${{ secrets.AMO_SIGN_KEY != '' && secrets.AMO_SIGN_SECRET != '' }}
+          HAS_CRX: ${{ secrets.CRX_PRIVATE_KEY != '' }}
           INPUT_TAG: ${{ inputs.tag }}
         run: node scripts/release-state.mjs "$INPUT_TAG"
 
-      - name: Checkout the release
-        if: steps.state.outputs.need_chrome == 'true'
+  # One job per release, one after the other (they push to main): each is
+  # independent, and the update manifests take them in any order (updates.xml
+  # never moves backwards, updates.json lists every version).
+  finish:
+    needs: plan
+    if: needs.plan.outputs.releases != '' && needs.plan.outputs.releases != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        release: ${{ fromJSON(needs.plan.outputs.releases) }}
+    env:
+      HAS_AMO: ${{ secrets.AMO_SIGN_KEY != '' && secrets.AMO_SIGN_SECRET != '' }}
+      HAS_CRX: ${{ secrets.CRX_PRIVATE_KEY != '' }}
+      TAG: ${{ matrix.release.tag }}
+    steps:
+      # main for the scripts and the manifests, the release tag (in release/)
+      # for what is built. No token left in .git/config: npm ci and the
+      # release gate below run the dependencies' code. The write token goes
+      # only to the steps that upload or push (GH_TOKEN, PUSH_TOKEN).
+      - name: Checkout main
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ steps.state.outputs.tag }}
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+
+      - name: Checkout the release
+        if: matrix.release.need_chrome
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ matrix.release.tag }}
           path: release
+          persist-credentials: false
 
       # Without the .crx key, which only the packing step below gets (as in
-      # publish.yaml): npm ci runs the dependencies' install scripts, and
-      # release:check the test suite, both builds and a real Chrome.
+      # publish.yaml), and without any token: npm ci runs the dependencies'
+      # install scripts, and release:check the test suite, the builds and a
+      # real Chrome.
       - name: Build the Chrome files
         id: chrome-build
-        if: steps.state.outputs.need_chrome == 'true'
-        env:
-          TAG: ${{ steps.state.outputs.tag }}
+        if: matrix.release.need_chrome
         run: |
           cd release
           # publish.yaml stops at the same check, so such a release has no
@@ -85,35 +122,44 @@ jobs:
           # failed; check:size, check:cycles, check:themes, the Firefox build
           # and the Chrome smoke test were not run here at all)
           npm run release:check
-          npx web-ext build --source-dir dist-chrome --filename better-intra-chrome.zip --overwrite-dest
+          npx --no-install web-ext build --source-dir dist-chrome --filename better-intra-chrome.zip --overwrite-dest
           echo "built=true" >> "$GITHUB_OUTPUT"
 
+      # crx from the release's own lockfile. A tag from before it was there
+      # (1.26.1 and older) gets the zip without a .crx rather than nothing.
       - name: Pack the Chrome .crx
+        id: crx
         if: steps.chrome-build.outputs.built == 'true' && env.HAS_CRX == 'true'
         env:
           CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
         run: |
           cd release
+          if [ ! -e node_modules/.bin/crx ]; then
+            echo "::warning::$TAG has no crx in its lockfile: its Chrome zip is attached without a .crx."
+            exit 0
+          fi
           printf '%s\n' "$CRX_PRIVATE_KEY" > crx-key.pem
-          npx --yes crx@5.0.1 pack dist-chrome -o better-intra.crx -p crx-key.pem
+          npx --no-install crx pack dist-chrome -o better-intra.crx -p crx-key.pem
           rm -f crx-key.pem
+          echo "packed=true" >> "$GITHUB_OUTPUT"
 
       - name: Attach the Chrome files
         id: chrome
         if: steps.chrome-build.outputs.built == 'true'
         env:
-          TAG: ${{ steps.state.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          PACKED: ${{ steps.crx.outputs.packed }}
         run: |
           cd release
           FILES="web-ext-artifacts/better-intra-chrome.zip"
-          if [ "$HAS_CRX" = "true" ]; then FILES="$FILES better-intra.crx"; fi
+          if [ "$PACKED" = "true" ]; then FILES="$FILES better-intra.crx"; fi
           gh release upload "$TAG" $FILES --repo "$GITHUB_REPOSITORY" --clobber
           echo "attached=true" >> "$GITHUB_OUTPUT"
 
       - name: Chrome auto-update manifest
-        if: env.HAS_CRX == 'true' && (steps.chrome.outputs.attached == 'true' || steps.state.outputs.need_updates_xml == 'true')
+        if: env.HAS_CRX == 'true' && ((steps.chrome.outputs.attached == 'true' && steps.crx.outputs.packed == 'true') || matrix.release.need_updates_xml)
         env:
-          TAG: ${{ steps.state.outputs.tag }}
+          PUSH_TOKEN: ${{ github.token }}
         run: node scripts/push-update-manifest.mjs updates.xml "$TAG"
 
       # A version Mozilla never created (validation or upload failure) or
@@ -123,12 +169,12 @@ jobs:
       # after, it would send 48 e-mails a day for a version that is not coming.
       - name: Signed .xpi from Mozilla
         id: amo
-        if: steps.state.outputs.need_xpi == 'true' && env.HAS_AMO == 'true'
+        if: matrix.release.need_xpi && env.HAS_AMO == 'true'
         env:
           AMO_KEY: ${{ secrets.AMO_SIGN_KEY }}
           AMO_SECRET: ${{ secrets.AMO_SIGN_SECRET }}
-          VERSION: ${{ steps.state.outputs.version }}
-          ALARM: ${{ steps.state.outputs.amo_alarm }}
+          VERSION: ${{ matrix.release.version }}
+          ALARM: ${{ matrix.release.amo_alarm }}
         run: |
           set +e
           node scripts/amo-signed-xpi.mjs "$VERSION" better-intra.xpi
@@ -152,7 +198,8 @@ jobs:
       - name: Attach the .xpi and publish the Firefox update
         if: steps.amo.outputs.signed == 'true'
         env:
-          TAG: ${{ steps.state.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$TAG" better-intra.xpi --repo "$GITHUB_REPOSITORY" --clobber
           node scripts/push-update-manifest.mjs updates.json "$TAG"

@@ -14,6 +14,7 @@ import { t } from "../../core/i18n/i18n.ts";
 import { sharedStylesLink } from "../../core/styles/shared-styles.ts";
 import { getEffectiveTheme } from "../../core/theme/theme-manager.ts";
 import { HUB_INFO } from "./hubSettings.data.ts";
+import { dialogFrameClass } from "../../core/dom/dialog-frame.ts";
 
 /** chrome.storage.local key (not a setting: never pushed, not in backups). */
 export const WHATS_NEW_SEEN_KEY = "WHATS_NEW_SEEN";
@@ -76,7 +77,7 @@ export async function openWhatsNew(version: string = HUB_INFO.version): Promise<
   const dialog = document.createElement("dialog");
   dialog.id = DIALOG_ID;
   dialog.setAttribute("aria-label", t("What's new"));
-  dialog.className = "bg-transparent backdrop:bg-black/50";
+  dialog.className = dialogFrameClass();
   dialog.style.cssText =
     "padding:0;border:none;border-radius:1rem;max-width:34rem;width:calc(100dvw - 2rem);";
   const host = document.createElement("div");

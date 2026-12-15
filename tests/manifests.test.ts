@@ -36,6 +36,26 @@ describe("manifest templates", () => {
     });
   }
 
+  for (const target of ["chrome", "firefox"] as const) {
+    it(`${target}: no script on the sign-in page, the CDN or the API hosts`, () => {
+      // The content script (and hook.js, in the page's world) has nothing to
+      // do on the password form, on files served by the CDN (subject PDFs,
+      // pictures) or on JSON answers: keep them out of reach.
+      const intra = read(target).content_scripts.filter((cs: { matches: string[] }) =>
+        cs.matches.includes("https://*.intra.42.fr/*"),
+      );
+      expect(intra).toHaveLength(2);
+      for (const cs of intra) {
+        expect(cs.exclude_matches).toEqual([
+          "https://signin.intra.42.fr/*",
+          "https://cdn.intra.42.fr/*",
+          "https://api.intra.42.fr/*",
+          "https://intrapy.intra.42.fr/*",
+        ]);
+      }
+    });
+  }
+
   it("both browsers ask the same permissions, except activeTab (Firefox only)", () => {
     // Chrome grants host permissions at install: the popup reads the Intra
     // tab's URL through the *.intra.42.fr one, tabs.sendMessage/reload/create

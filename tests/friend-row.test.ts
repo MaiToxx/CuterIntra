@@ -95,3 +95,45 @@ describe("cssUrl", () => {
     expect(cssUrl(null)).toBe("");
   });
 });
+
+describe("friend row from the keyboard and a screen reader", () => {
+  const row = (friend: FriendData, onAvatarToggle = () => {}) => {
+    const host = document.createElement("div");
+    render(
+      renderFriendRow(friend, {
+        rank: -1,
+        showCustomAvatars: true,
+        deleteMode: false,
+        selected: false,
+        onAvatarToggle,
+      }),
+      host,
+    );
+    return host;
+  };
+
+  it("swaps a custom avatar with a real button, outside the profile link", () => {
+    let toggled = 0;
+    const host = row(friendWithAvatar("https://i.imgur.com/kb.png"), () => toggled++);
+    const button = host.querySelector<HTMLButtonElement>("button[aria-pressed]");
+    expect(button).not.toBeNull();
+    expect(button!.closest("a")).toBeNull();
+    expect(button!.textContent?.trim()).toBe("Show original avatar");
+    expect(button!.getAttribute("aria-pressed")).toBe("false");
+    button!.click();
+    expect(toggled).toBe(1);
+    expect(row(friendWithAvatar("https://i.imgur.com/kb.png")).querySelector("button[aria-pressed]")?.getAttribute("aria-pressed")).toBe("true");
+    button!.click();
+  });
+
+  it("has no swap button without a custom avatar", () => {
+    const plain = buildFriendFromIntra("bob", { displayname: "Bob", profile_picture: "https://cdn.intra.42.fr/b.jpg" }, null, [], null);
+    expect(row(plain).querySelector("button[aria-pressed]")).toBeNull();
+  });
+
+  it("names the wallet and the evaluation points in text, not only in a tooltip", () => {
+    const host = row(friendWithAvatar("https://i.imgur.com/kb.png"));
+    const labels = [...host.querySelectorAll(".sr-only")].map((el) => el.textContent?.trim());
+    expect(labels).toEqual(expect.arrayContaining(["Wallet", "Evaluation points"]));
+  });
+});

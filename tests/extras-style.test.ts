@@ -119,9 +119,17 @@ describe("buildExtrasCss: name", () => {
     expect(css).not.toContain("#00babc");
   });
 
-  it("custom uses nameColor only", () => {
-    const css = buildExtrasCss(neutral({ nameStyle: "custom", nameColor: "#ff8800" }));
-    expect(css).toBe(`html ${NAME_SELECTOR} { color: #ff8800 !important; }`);
+  it("custom uses nameColor, with a halo that contrasts with it", () => {
+    // A colour picked by the profile's owner is read by every visitor, over
+    // a banner nobody chose for it: a dark halo under light text, a light one
+    // under dark text, so the name stays readable whatever the colour.
+    const light = buildExtrasCss(neutral({ nameStyle: "custom", nameColor: "#ff8800" }));
+    expect(light).toBe(
+      `html ${NAME_SELECTOR} { color: #ff8800 !important; text-shadow: 0 0 2px hsl(0 0% 0% / 0.8), 0 1px 5px hsl(0 0% 0% / 0.5) !important; }`,
+    );
+    const dark = buildExtrasCss(neutral({ nameStyle: "custom", nameColor: "#1a1a2e" }));
+    expect(dark).toContain("color: #1a1a2e !important");
+    expect(dark).toContain("hsl(0 0% 100% / 0.8)");
   });
 
   it("gradient is clipped to the text and drops the text-shadow", () => {

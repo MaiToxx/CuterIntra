@@ -11,8 +11,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # No token left in .git/config: npm ci and the release gate run the
+      # dependencies' code. The steps that push get it as PUSH_TOKEN.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -82,8 +86,12 @@ jobs:
       # v2 needs: warn instead of skipping in silence.
       CWS_NO_PUBLISHER: ${{ secrets.CWS_EXTENSION_ID != '' && secrets.CWS_PUBLISHER_ID == '' }}
     steps:
+      # No token left in .git/config: npm ci and the release gate run the
+      # dependencies' code. The steps that push get it as PUSH_TOKEN.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -153,7 +161,7 @@ jobs:
           CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
         run: |
           printf '%s\n' "$CRX_PRIVATE_KEY" > crx-key.pem
-          npx --yes crx@5.0.1 pack dist-chrome -o better-intra.crx -p crx-key.pem
+          npx --no-install crx pack dist-chrome -o better-intra.crx -p crx-key.pem
           rm -f crx-key.pem
           ls -la better-intra.crx
 
@@ -223,12 +231,14 @@ jobs:
       - name: Update Chrome auto-update manifest
         if: env.HAS_CRX == 'true'
         env:
+          PUSH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: node scripts/push-update-manifest.mjs updates.xml "$RELEASE_TAG"
 
       # Allowed to fail: the Web Store refuses an upload while the previous
       # version is still in review, which is common at this release pace.
-      # chrome-webstore-upload-cli 4 speaks the Web Store API v2 (v1.1 stops
+      # chrome-webstore-upload-cli 4 (a devDependency, from the lockfile like
+      # crx: no package is fetched unverified here) speaks the Web Store API v2 (v1.1 stops
       # on 15 October 2026) and needs PUBLISHER_ID. No subcommand on purpose:
       # in v4 only the bare command uploads AND submits; `upload` never
       # publishes and --auto-publish no longer exists.
@@ -242,7 +252,7 @@ jobs:
           CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-        run: npx --yes chrome-webstore-upload-cli@4.0.1 --source chrome-web-store-upload.zip
+        run: npx --no-install chrome-webstore-upload --source chrome-web-store-upload.zip
 
       # Firefox last: it waits for Mozilla. An approval that takes longer
       # (AMO holds some updates for a manual review of hours or days) is not
@@ -282,6 +292,7 @@ jobs:
       - name: Update Firefox auto-update manifest
         if: env.HAS_AMO == 'true' && steps.web-ext-sign.outcome == 'success'
         env:
+          PUSH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: node scripts/push-update-manifest.mjs updates.json "$RELEASE_TAG"
 

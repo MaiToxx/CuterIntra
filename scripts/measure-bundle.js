@@ -47,7 +47,9 @@ const BUDGETS_KB = {
 };
 
 /** Built output we know about. A folder that is not there is simply skipped. */
-const DIST_DIRS = ["dist-firefox", "dist-chrome"];
+// dist-chrome-store too (built by release:check): the package uploaded to the
+// Chrome Web Store went out unmeasured. A folder that was not built is skipped.
+const DIST_DIRS = ["dist-firefox", "dist-chrome", "dist-chrome-store"];
 
 /** Only literals at least this long are worth naming in the report. */
 const LITERAL_MIN_BYTES = 1500;

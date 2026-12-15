@@ -1,4 +1,5 @@
 import { getWorkerFeatures, workerFetch } from "../../core/worker.ts";
+import { parseIntraDate } from "../../core/intra/intra-date.ts";
 import { fetchOwnEvents, isOwnProfilePage } from "./own-events.ts";
 import type { CalendarEvent } from "../logtime/types.ts";
 import { TIG_KIND, shownTigs, tigEvents } from "./tig.ts";
@@ -76,7 +77,7 @@ function escapeIcs(text: string): string {
 /** The instant of an Intra date (UTC, with or without its "Z"), or null. */
 function parseIcsDate(iso: unknown): Date | null {
   if (typeof iso !== "string" || !iso) return null;
-  const d = new Date(iso.endsWith("Z") ? iso : iso + "Z");
+  const d = parseIntraDate(iso);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
