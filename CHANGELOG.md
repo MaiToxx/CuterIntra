@@ -4,6 +4,8 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+## [1.26.2] - 2026-12-15
+
 ### Fixes 🐛
 
 - The **NEW** badge of an update found earlier comes back after a browser restart. It only came back on a fresh answer from GitHub, not on an unchanged one (the usual case), a recent check or no network.
@@ -1526,7 +1528,8 @@ Below: upstream [Better Intra](https://github.com/nicopasla/better-intra) by nic
 - chore(profile): Refactor profile visuals ([8aa3ff8](https://github.com/nicopasla/better-intra/commit/8aa3ff8))
 - chore: Update README ([773a0f2](https://github.com/nicopasla/better-intra/commit/773a0f2))
 
-[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.1...HEAD
+[unreleased]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.2...HEAD
+[1.26.2]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.1...v1.26.2
 [1.26.1]: https://github.com/MaiToxx/CuterIntra/compare/v1.26.0...v1.26.1
 [1.26.0]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.2...v1.26.0
 [1.25.2]: https://github.com/MaiToxx/CuterIntra/compare/v1.25.1...v1.25.2
