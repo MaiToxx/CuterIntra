@@ -48,12 +48,47 @@ export const WHATS_NEW: readonly { release: string; notes: () => string[] }[] = 
   },
 ];
 
+/**
+ * The release whose notes were last opened, read once per page: the gear's
+ * dot and every hub opening asked storage again (three reads a page).
+ */
+let seenRelease: Promise<unknown> | null = null;
+let watchingSeen = false;
+
+/** Another tab that opens the notes reaches this page through storage.onChanged. */
+function watchSeen(): void {
+  if (watchingSeen) return;
+  watchingSeen = true;
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && WHATS_NEW_SEEN_KEY in changes) {
+        seenRelease = Promise.resolve(changes[WHATS_NEW_SEEN_KEY].newValue);
+      }
+    });
+  } catch {
+    // no onChanged (the unit tests' mock): read once per page
+  }
+}
+
+/** For the tests: forget what this page read. */
+export function resetWhatsNewSeen(): void {
+  seenRelease = null;
+  watchingSeen = false;
+}
+
 /** True while the notes of the installed feature release were never opened. */
 export async function whatsNewPending(version: string = HUB_INFO.version): Promise<boolean> {
   const current = featureRelease(version);
   if (!WHATS_NEW.some((entry) => entry.release === current)) return false;
-  const seen = (await chrome.storage.local.get(WHATS_NEW_SEEN_KEY))[WHATS_NEW_SEEN_KEY];
-  return seen !== current;
+  watchSeen();
+  seenRelease ??= chrome.storage.local
+    .get(WHATS_NEW_SEEN_KEY)
+    .then((got) => got[WHATS_NEW_SEEN_KEY])
+    .catch((e: unknown) => {
+      seenRelease = null; // asked again next time
+      throw e;
+    });
+  return (await seenRelease) !== current;
 }
 
 /** A dot on the settings gear until the notes are opened. */
@@ -130,5 +165,6 @@ export async function openWhatsNew(version: string = HUB_INFO.version): Promise<
   });
   dialog.addEventListener("close", () => dialog.remove());
   document.querySelectorAll(`.${DOT_CLASS}`).forEach((dot) => dot.remove());
+  seenRelease = Promise.resolve(featureRelease(version));
   await chrome.storage.local.set({ [WHATS_NEW_SEEN_KEY]: featureRelease(version) });
 }

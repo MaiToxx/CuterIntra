@@ -90,11 +90,11 @@ describe("achievements list", () => {
     });
     icons.get("https://cdn.intra.42.fr/1.svg")!({
       ok: true,
-      text: async () => '<svg width="80" height="80" id="one"></svg>',
+      text: async () => '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" id="one"></svg>',
     });
     icons.get("https://cdn.intra.42.fr/2.svg")!({
       ok: true,
-      text: async () => '<svg width="80" height="80" id="two"></svg>',
+      text: async () => '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" id="two"></svg>',
     });
     icons.get("https://cdn.intra.42.fr/lost.svg")!({ ok: false, text: async () => "" });
     await new Promise((r) => setTimeout(r, 20));

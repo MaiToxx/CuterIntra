@@ -115,7 +115,7 @@ jobs:
           # files at all: attach nothing, and leave an error on the run
           # instead of failing every half hour over an old release
           if ! node ../scripts/check-release-tag.mjs "$TAG"; then exit 0; fi
-          npm ci
+          npm ci --ignore-scripts
           # The gate publish.yaml runs, whole: publish.yaml may have stopped
           # at any of its checks, and never ship what it did not pass (1.15.0
           # got its Chrome files from here after only the tests, which had

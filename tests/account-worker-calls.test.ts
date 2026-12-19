@@ -6,7 +6,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-vi.mock("../src/core/intra/intrapy.ts", () => ({
+vi.mock("../src/core/intra/intrapy.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/core/intra/intrapy.ts")>()),
   waitForIntrapyToken: async () => "Bearer intra-jwt",
   getStoredIntrapyToken: () => null,
   isJwtExpired: () => false,

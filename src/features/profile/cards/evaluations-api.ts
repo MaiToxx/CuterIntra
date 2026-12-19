@@ -18,6 +18,7 @@
  * what it did before.
  */
 import { getConfigMany } from "../../../core/config.ts";
+import { pageIsAnotherStudents } from "../../../core/intra/intrapy.ts";
 import { sanitizeHexColor } from "../../../core/security/css-sanitize.ts";
 import {
   AUTH_MODE,
@@ -73,6 +74,9 @@ export async function ownSession(
   const { CLOUD_LOGIN, CLOUD_TOKEN } = await getConfigMany(["CLOUD_LOGIN", "CLOUD_TOKEN"] as const);
   if (!CLOUD_LOGIN || !CLOUD_TOKEN) return null;
   if (user !== undefined && user.toLowerCase() !== CLOUD_LOGIN.toLowerCase()) return null;
+  // On a shared computer the page can be another student's own dashboard:
+  // the signed-in account's coalitions, points or evaluations are not theirs.
+  if (pageIsAnotherStudents(CLOUD_LOGIN)) return null;
   if ((await getWorkerFeatures())[feature] !== true) return null;
   return { login: CLOUD_LOGIN, token: CLOUD_TOKEN };
 }

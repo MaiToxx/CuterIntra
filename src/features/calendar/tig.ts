@@ -54,8 +54,8 @@ export function cleanTigs(raw: unknown, now = Date.now()): Tig[] {
 
 export async function readTigs(): Promise<Tig[]> {
   try {
-    const store = await chrome.storage.local.get("CALENDAR_TIGS");
-    return cleanTigs(store.CALENDAR_TIGS);
+    // from the settings snapshot: the logtime calendar and the feed both ask
+    return cleanTigs(await getConfig("CALENDAR_TIGS"));
   } catch {
     return [];
   }
@@ -80,11 +80,20 @@ export const upcomingTigs = (list: Tig[], now = Date.now()): Tig[] =>
  * A TIG from the form's local date ("YYYY-MM-DD") and time ("HH:MM"), or
  * null when one of them is not usable.
  */
-export function makeTig(date: string, time: string, hours: number, note: string, id = Date.now()): Tig | null {
+export function makeTig(
+  date: string,
+  time: string,
+  hours: number,
+  note: string,
+  id = Date.now(),
+  now = Date.now(),
+): Tig | null {
   if (!/^\d{4}-\d\d-\d\d$/.test(date) || !/^\d\d:\d\d$/.test(time)) return null;
   const start = new Date(`${date}T${time}:00`).getTime();
   if (!Number.isFinite(start)) return null;
-  return cleanTigs([{ id, begin_at: new Date(start).toISOString(), hours, note }], start)[0] ?? null;
+  // the rule saveTigs() keeps to: a TIG over for 30 days was accepted here,
+  // then dropped on save without a word
+  return cleanTigs([{ id, begin_at: new Date(start).toISOString(), hours, note }], now)[0] ?? null;
 }
 
 /**

@@ -19,6 +19,21 @@ function b64urlToString(segment: string): string | null {
   }
 }
 
+/** The payload of a JWT, unverified, or null for anything else. */
+function jwtPayload(token: string | null | undefined): Record<string, unknown> | null {
+  if (typeof token !== "string") return null;
+  const parts = token.replace(/^Bearer\s+/i, "").trim().split(".");
+  if (parts.length !== 3) return null;
+  const json = b64urlToString(parts[1]);
+  if (json === null) return null;
+  try {
+    const payload: unknown = JSON.parse(json);
+    return payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Whether a JWT's `exp` claim is in the past. The payload is decoded without
  * verification (the caller only wants to know if the token is worth sending).
@@ -29,19 +44,8 @@ export function isJwtExpired(
   token: string | null | undefined,
   nowMs: number = Date.now(),
 ): boolean {
-  if (typeof token !== "string") return false;
-  const compact = token.replace(/^Bearer\s+/i, "").trim();
-  const parts = compact.split(".");
-  if (parts.length !== 3) return false;
-  const json = b64urlToString(parts[1]);
-  if (json === null) return false;
-  try {
-    const payload = JSON.parse(json) as { exp?: unknown };
-    if (!payload || typeof payload.exp !== "number") return false;
-    return payload.exp * 1000 <= nowMs;
-  } catch {
-    return false;
-  }
+  const exp = jwtPayload(token)?.exp;
+  return typeof exp === "number" && exp * 1000 <= nowMs;
 }
 
 /** The Intra token hook.js cached in sessionStorage, expired or not. */
@@ -51,6 +55,18 @@ export function getStoredIntrapyToken(): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether this page's Intra session is known to be another student's than
+ * `login` (the signed-in account). Read from the page's token, the claim the
+ * worker signs in with; expired or not, it says whose page this is. False
+ * when the page has no readable token: not knowing is not a mismatch.
+ */
+export function pageIsAnotherStudents(login: string): boolean {
+  const payload = jwtPayload(getStoredIntrapyToken());
+  const page = payload?.preferred_username ?? payload?.login;
+  return typeof page === "string" && page.trim() !== "" && page.trim().toLowerCase() !== login.trim().toLowerCase();
 }
 
 /**

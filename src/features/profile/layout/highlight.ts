@@ -12,6 +12,8 @@ const GLOW_STYLE_ID = "ft-glow-styles";
 const GLOWING_CLASS = "ft-glowing-seat";
 /** A data attribute to mark an element as highlighted. */
 const HIGHLIGHT_ATTR = "data-highlighted";
+/** A highlighted seat's own transform (a rotated seat), put back after. */
+const ORIGINAL_TRANSFORM_ATTR = "data-ft-original-transform";
 /** The URL query parameter used to specify a seat to highlight. */
 const SEAT_PARAM = "seat";
 /** The path for the cluster map pages. */
@@ -81,7 +83,10 @@ function clearExistingHighlight() {
   if (!highlightApplied) return;
   document.querySelectorAll(`[${HIGHLIGHT_ATTR}='true']`).forEach((el) => {
     el.removeAttribute(HIGHLIGHT_ATTR);
-    el.removeAttribute("transform");
+    const original = el.getAttribute(ORIGINAL_TRANSFORM_ATTR);
+    el.removeAttribute(ORIGINAL_TRANSFORM_ATTR);
+    if (original) el.setAttribute("transform", original);
+    else el.removeAttribute("transform");
     el.classList.remove(GLOWING_CLASS);
   });
 }
@@ -142,7 +147,10 @@ export function highlightSeatFromURL() {
   highlightApplied = true;
   elements.forEach((el) => {
     el.setAttribute(HIGHLIGHT_ATTR, "true");
-    el.setAttribute("transform", transformString);
+    // scaled in the seat's own coordinates, then its own transform
+    const original = el.getAttribute("transform");
+    if (original) el.setAttribute(ORIGINAL_TRANSFORM_ATTR, original);
+    el.setAttribute("transform", original ? `${original} ${transformString}` : transformString);
     el.classList.add(GLOWING_CLASS);
     el.parentNode?.appendChild(el); // Bring to front
   });
@@ -212,6 +220,8 @@ const ON_PROFILE_HOST = /^profile(-v3)?\.intra\.42\.fr$/.test(location.hostname)
 const isSeatLike = (text: string) =>
   !!text &&
   text !== "unavailable" &&
+  // "2026-11-22" in a `.value` of the profile is a date
+  !/^\d{4}-\d\d/.test(text) &&
   (CLUSTERS.some((c) => c.name && text.startsWith(c.name.toLowerCase())) ||
     /^[a-z0-9]+-\w+/.test(text));
 

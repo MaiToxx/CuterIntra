@@ -1,4 +1,5 @@
 import { getConfig } from "../../core/config.ts";
+import { CAMPUS_ID_PATTERN } from "../../core/config/access.ts";
 
 export interface TranscriptEntry {
   cursusLabel: string;
@@ -65,13 +66,23 @@ async function campusFetch(url: string, force?: boolean): Promise<Response> {
   }
 }
 
+/**
+ * A campus file as the rest of the code expects it. Kept for an hour once
+ * stored: one without a cluster list used to throw on every page until then.
+ */
+function asCampusFile(raw: unknown): ClusterDataFile {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Not a campus file");
+  const file = raw as ClusterDataFile;
+  return { ...file, clusters: Array.isArray(file.clusters) ? file.clusters : [] };
+}
+
 async function resolveCampusFolder(
   campusId: string,
   force?: boolean,
 ): Promise<string> {
   const manifest = await fetchCampusList(force);
   const campus = manifest.campuses.find((c) => c.id === campusId);
-  if (!campus) return campusId;
+  if (!campus) return encodeURIComponent(campusId);
   return campus.name.toLowerCase().replace(/\s+/g, "-");
 }
 
@@ -106,7 +117,10 @@ function installCampusDetectedListener(): void {
 
   document.addEventListener("42_CAMPUS_DETECTED", async (e) => {
     if (location.pathname.includes("/users/")) return;
-    const campusId = (e as CustomEvent).detail as string;
+    // Any script of the page can dispatch this event, and the id ends up in
+    // storage and in a worker URL: a campus id and nothing else.
+    const campusId: unknown = (e as CustomEvent).detail;
+    if (typeof campusId !== "string" || !CAMPUS_ID_PATTERN.test(campusId)) return;
     // The page announces the campus on every load. Writing the same id again
     // wakes the background service worker and fans out to every
     // storage.onChanged listener in every frame, for nothing.
@@ -156,6 +170,69 @@ export async function fetchCampusList(
   return manifest;
 }
 
+/**
+ * The campus files this page read or wrote, by cache key. The badges, the
+ * transcript, the clusters, the hub and the seat highlight each asked for
+ * the same file, one storage read each (4 to 6 a page): a copy still fresh
+ * is now read once per page. A forced load replaces it.
+ */
+const pageCopies = new Map<string, { data: ClusterDataFile; timestamp: number }>();
+let watchingCopies = false;
+
+/**
+ * Keeps the copies equal to storage: another tab's refresh or forced reload,
+ * and a Reset all data, reach this page through storage.onChanged.
+ */
+function keepCopy(key: string, copy: { data: ClusterDataFile; timestamp: number }): void {
+  pageCopies.set(key, copy);
+  watchCopies();
+}
+
+/** Called before the first read: a write landing during that read is not missed. */
+function watchCopies(): void {
+  if (watchingCopies) return;
+  watchingCopies = true;
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local") return;
+      for (const [changed, { newValue }] of Object.entries(changes)) {
+        if (!changed.startsWith(CACHE_PREFIX)) continue;
+        const next = newValue as { data?: ClusterDataFile; timestamp?: unknown } | undefined;
+        if (next?.data && typeof next.timestamp === "number") {
+          try {
+            pageCopies.set(changed, { data: asCampusFile(next.data), timestamp: next.timestamp });
+          } catch {
+            pageCopies.delete(changed);
+          }
+        } else {
+          pageCopies.delete(changed);
+        }
+      }
+    });
+  } catch {
+    // no onChanged (the unit tests' mock): the copies last as long as the page
+  }
+}
+
+/**
+ * A stored copy, checked like a fresh file: one stored by an older version
+ * (no cluster list) or damaged counts as no copy.
+ */
+function storedCampusFile(raw: unknown): { data: ClusterDataFile; timestamp: number } | undefined {
+  const entry = raw as { data?: unknown; timestamp?: unknown } | undefined;
+  if (!entry || typeof entry.timestamp !== "number") return undefined;
+  try {
+    return { data: asCampusFile(entry.data), timestamp: entry.timestamp };
+  } catch {
+    return undefined;
+  }
+}
+
+/** For the tests: forget the copies of this page. */
+export function resetCampusPageCopies(): void {
+  pageCopies.clear();
+}
+
 export async function loadCampusData(
   campusId: string,
   force?: boolean,
@@ -168,9 +245,13 @@ export async function loadCampusData(
   // one is a request for fresh data (the hub's reload), so it must fail loudly.
   let cachedData: { data: ClusterDataFile; timestamp: number } | undefined;
   if (!force) {
+    const copy = pageCopies.get(cacheKey);
+    if (copy && Date.now() - copy.timestamp < CACHE_TTL) return copy.data;
+    watchCopies();
     const cached = await chrome.storage.local.get([cacheKey, missingKey]);
-    cachedData = cached[cacheKey] as typeof cachedData;
+    cachedData = storedCampusFile(cached[cacheKey]);
     if (cachedData && Date.now() - cachedData.timestamp < CACHE_TTL) {
+      keepCopy(cacheKey, cachedData);
       return cachedData.data;
     }
     const missingAt = cached[missingKey];
@@ -190,16 +271,16 @@ export async function loadCampusData(
       }
       if (!res.ok)
         throw new Error(`Failed to fetch campus data for ${resolvedId}`);
-      data = (await res.json()) as ClusterDataFile;
+      data = asCampusFile(await res.json());
     } catch (e) {
       // Stale-if-error: the cluster list, transcripts, exits and badges of
       // an hour ago are better than none while the worker is unreachable.
       if (cachedData) return cachedData.data;
       throw e;
     }
-    await chrome.storage.local.set({
-      [cacheKey]: { data, timestamp: Date.now() },
-    });
+    const stored = { data, timestamp: Date.now() };
+    await chrome.storage.local.set({ [cacheKey]: stored });
+    keepCopy(cacheKey, stored);
     return data;
   })().finally(() => {
     if (!force) inFlightLoads.delete(cacheKey);
@@ -228,6 +309,7 @@ function pendingRefresh(campusId: string): Promise<ClusterDataFile> | undefined 
 }
 
 export async function clearCampusConfigCache(campusId: string): Promise<void> {
+  pageCopies.delete(`${CACHE_PREFIX}${campusId}`);
   await chrome.storage.local.remove([
     `${CACHE_PREFIX}${campusId}`,
     `${MISSING_PREFIX}${campusId}`,

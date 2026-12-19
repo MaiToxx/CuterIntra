@@ -92,7 +92,7 @@ function iconTile(icons: Icons, url: string) {
   // for the rest of the visit.
   if (!svg) return nothing;
   // A copy per tile and per draw: one node cannot sit in two places.
-  return html`<div style="width:45px;height:45px">${svg.cloneNode(true)}</div>`;
+  return html`<div style="width:45px;height:45px;overflow:hidden">${svg.cloneNode(true)}</div>`;
 }
 
 function renderList(

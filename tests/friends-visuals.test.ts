@@ -20,7 +20,8 @@ vi.mock("../src/features/account/account.ts", () => ({
   getCloudLogin: vi.fn(async () => "me"),
 }));
 const intrapy = vi.hoisted(() => ({ token: "Bearer t" as string | null }));
-vi.mock("../src/core/intra/intrapy.ts", () => ({
+vi.mock("../src/core/intra/intrapy.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/core/intra/intrapy.ts")>()),
   waitForIntrapyToken: vi.fn(async () => intrapy.token),
 }));
 

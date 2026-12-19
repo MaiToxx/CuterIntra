@@ -88,6 +88,20 @@ function line(className: string, text: string): HTMLElement {
   return el;
 }
 
+/** The Intra's date block the card was drawn from, and its text then. */
+let drawnFrom: { block: HTMLElement; text: string } | null = null;
+
+/** The card shows a date the Intra no longer does (a cursus switch, a redraw). */
+function outdated(): boolean {
+  return !!drawnFrom && (!drawnFrom.block.isConnected || drawnFrom.block.textContent !== drawnFrom.text);
+}
+
+function removeCard(): void {
+  document.getElementById(HOST_ID)?.remove();
+  document.querySelector(`[${ROOT_ATTR}]`)?.removeAttribute(ROOT_ATTR);
+  drawnFrom = null;
+}
+
 function draw(countdown: boolean): boolean {
   if (document.getElementById(DEADLINE_ID)) return true;
   const widget = findWidget();
@@ -119,6 +133,7 @@ function draw(countdown: boolean): boolean {
   }
   widget.root.setAttribute(ROOT_ATTR, "");
   widget.root.append(host);
+  drawnFrom = { block: widget.dateBlock, text: widget.dateBlock.textContent ?? "" };
   return true;
 }
 
@@ -134,19 +149,27 @@ let missedOn = "";
 export async function initDeadlineCard(): Promise<void> {
   if (location.hostname !== "profile-v3.intra.42.fr") return;
   if (location.pathname !== "/" && !location.pathname.startsWith("/users/")) return;
-  if (stopWatch || missedOn === location.href || document.getElementById(DEADLINE_ID)) return;
+  if (document.getElementById(DEADLINE_ID) && !outdated()) return;
+  if (stopWatch || missedOn === location.href) return;
   const cfg = await getConfigMany(["PROFILE_DEADLINE_CARD", "PROFILE_DEADLINE_COUNTDOWN"] as const);
   if (!cfg.PROFILE_DEADLINE_CARD || stopWatch) return;
+  if (outdated()) removeCard();
   const page = location.href;
   let found = false;
-  stopWatch = watchDom(() => (found = draw(cfg.PROFILE_DEADLINE_COUNTDOWN)), {
+  // A widget already there is drawn at once, and the watcher stops inside
+  // watchDom(): its stop function, stored after, made every later pass
+  // return early, and a widget React redrew never got its card back.
+  let watching = true;
+  const stop = watchDom(() => (found = draw(cfg.PROFILE_DEADLINE_COUNTDOWN)), {
     timeoutMs: 10_000,
     debounceMs: 100,
     onStop: () => {
+      watching = false;
       stopWatch = null;
       if (!found) missedOn = page;
     },
   });
+  if (watching) stopWatch = stop;
 }
 
 /** For tests: forget the page that had no widget and stop the watcher. */
@@ -154,4 +177,5 @@ export function resetDeadlineCard(): void {
   stopWatch?.();
   stopWatch = null;
   missedOn = "";
+  drawnFrom = null;
 }

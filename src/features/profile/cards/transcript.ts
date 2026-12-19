@@ -4,6 +4,7 @@ import { getConfig } from "../../../core/config.ts";
 import { getCloudLogin } from "../../account/account.ts";
 import { findDashboardCard } from "../../../core/intra/selectors.ts";
 import { getLoginFromPage } from "../../../core/intra/profile-login.ts";
+import { pageIsAnotherStudents } from "../../../core/intra/intrapy.ts";
 import { getEffectiveTheme, THEMES } from "../../../core/theme/theme-manager.ts";
 import { loadCampusData, TranscriptEntry } from "../../campus/campus.ts";
 import { sharedStylesLink } from "../../../core/styles/shared-styles.ts";
@@ -62,7 +63,7 @@ async function openTranscriptDialog(
 
     const form = document.createElement("form");
     form.method = "POST";
-    form.action = `https://projects.intra.42.fr/users/${login}/transcripts/${srId}/generate.pdf`;
+    form.action = `https://projects.intra.42.fr/users/${encodeURIComponent(login)}/transcripts/${srId}/generate.pdf`;
     form.target = "_blank";
     const addHidden = (name: string, value: string) => {
       const i = document.createElement("input");
@@ -272,7 +273,9 @@ export async function initTranscript() {
   // The download is a form POST to projects.intra with the student's own
   // cookies and the campus file comes from the public /gh route: no worker
   // sign-in is needed, so the login falls back to the page's, as marks does.
-  const login = (await getCloudLogin()) || getLoginFromPage();
+  // not the signed-in account's when another student uses this browser
+  const cloud = await getCloudLogin();
+  const login = (cloud && !pageIsAnotherStudents(cloud) ? cloud : null) || getLoginFromPage();
   if (!login) return;
 
   const campusId = await getConfig("CLUSTERS_CAMPUS");

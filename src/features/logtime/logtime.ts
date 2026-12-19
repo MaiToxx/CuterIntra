@@ -37,6 +37,7 @@ export type { CalendarEvent, EventsByDate, LogtimeConfig } from "./types.ts";
 import { AUTH_MODE, getWorkerFeatures, workerFetch } from "../../core/worker.ts";
 import { sanitizeHexColor } from "../../core/security/css-sanitize.ts";
 import { parseIntraDate } from "../../core/intra/intra-date.ts";
+import { pageIsAnotherStudents } from "../../core/intra/intrapy.ts";
 const historyCache = new Map<string, Record<string, number>>();
 const fetchPromiseMap = new Map<string, Promise<void>>();
 
@@ -770,7 +771,10 @@ function installFetchHook() {
       // handler also uploaded the calendar feed, which calendar-sync.ts now
       // does behind its own cloud check) hid every event and exam marker
       // from students who never signed in.
-      const cloudLogin = await getConfig("CLOUD_LOGIN");
+      // Another student's session on this browser has no history to load: the
+      // signed-in account's would be drawn on their calendar.
+      const signedIn = await getConfig("CLOUD_LOGIN");
+      const cloudLogin = signedIn && !pageIsAnotherStudents(signedIn) ? signedIn : null;
       if (!isOwnProfile()) return;
       const hasHistory = !!cloudLogin && historyCache.has(cloudLogin);
       if (cloudLogin && !hasHistory) {

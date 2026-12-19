@@ -4,6 +4,30 @@ Cuter Intra is a fork of [Better Intra](https://github.com/nicopasla/better-intr
 
 ## [Unreleased]
 
+### Security 🔒
+
+- **Two students on one browser** (the school's computers are shared). Signing in where another Cuter Intra account's settings are still kept asks first: clear them and start from yours, or keep them. Nothing is pushed before the answer, and the previous account's private calendar link is never passed on. The restore question names the account it restores.
+- While the Intra page belongs to another student than the signed-in account, nothing from it reaches that account: no calendar upload of their events, no automatic push, no picture upload, no subject report, and none of the account's logtime history, coalitions, points or evaluations drawn on their pages. The extension says so once per tab and offers to sign out.
+- *Sign out* forgets that the sign-in notice was accepted: the next student to sign in on this browser reads it too.
+- Another student's look loads its page background only from an upload or the Intra when *Load images from other sites* is off, like the avatar, banner and background already did.
+- Icons and SVG files from the worker or a campus file go through an allow-list (SVG elements, drawing attributes and properties only); a remote reference in any attribute or style is dropped, and nothing they draw can leave their box.
+- Data from the worker and from other students is checked before use: a palette or badge named like an Object method, a campus file without clusters, an event types file of the wrong shape, a friend without a login, a backup or cloud copy with a `__proto__` key or an unusable campus id. Logins, seats and ids are encoded in the links and API paths they go into.
+- The background no longer fetches an Intra page whose path only matched before normalisation (`/users/../…`).
+- Release workflows: dependencies installed without their install scripts, no token left in the checkouts, a read-only token for CI, and no ref name pasted into a script.
+
+### Fixes 🐛
+
+- The deadline card (*Deadline instead of Pace*) comes back after the dashboard redraws its widget, with the date it shows now.
+- A double click on *Generate calendar link* made two links, and the one kept could be the one the server had already replaced. An error while generating no longer leaves the button (and *Stop sharing*) disabled until a reload.
+- The cluster map puts a rotated seat back as it was after its highlight; a date on the profile is no longer taken for a seat.
+- A TIG that ended more than 30 days ago is refused by the form instead of vanishing when saved.
+- The resize grip of our windows lets go when the browser takes over a touch.
+
+### Performance ⚡
+
+- Fewer storage reads on every Intra page: the settings snapshot serves the calendar feed, the TIGs and the sign-in checks, signed-out pages skip the publish, restore and image clean-up reads, the campus file is read once per page instead of four to six times, and What's new once instead of three times.
+- The marks card on another student's profile looks at a burst of page changes once, not at each change.
+
 ## [1.26.2] - 2026-12-15
 
 ### Fixes 🐛

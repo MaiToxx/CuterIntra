@@ -65,11 +65,15 @@ export function makeResizable(
       grip.style.opacity = "0.4";
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
       suppressNextClick();
     };
 
     document.addEventListener("pointermove", move);
     document.addEventListener("pointerup", up);
+    // a touch taken over by the browser (a scroll, a gesture) ends with no
+    // pointerup: the grip kept following the pointer
+    document.addEventListener("pointercancel", up);
   };
 
   let suppressClick: ((ce: MouseEvent) => void) | null = null;

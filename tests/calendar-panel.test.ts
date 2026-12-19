@@ -85,6 +85,36 @@ describe("calendar panel", () => {
     expect(buttonNamed(host, /Generate calendar link/)).toBeDefined();
   });
 
+  it("two clicks on Generate make one link", async () => {
+    await chrome.storage.local.set({ CLOUD_TOKEN: "t", CLOUD_LOGIN: "xlogin" });
+    const host = await mount();
+    const fetch = vi.fn(answer(200));
+    vi.stubGlobal("fetch", fetch);
+    const generate = buttonNamed(host, /Generate calendar link/)!;
+    generate.click();
+    generate.click();
+    await settle();
+    expect(sent(fetch)).toHaveLength(1);
+  });
+
+  it("a throw while generating says so and leaves Generate usable", async () => {
+    await chrome.storage.local.set({ CLOUD_TOKEN: "t", CLOUD_LOGIN: "xlogin" });
+    const host = await mount();
+    const fetch = vi.fn(answer(200));
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(crypto, "randomUUID").mockImplementationOnce(() => {
+      throw new Error("extension reloaded");
+    });
+    buttonNamed(host, /Generate calendar link/)!.click();
+    await settle();
+    expect(host.querySelector('[role="alert"]')).not.toBeNull();
+    const generate = buttonNamed(host, /Generate calendar link/) as HTMLButtonElement;
+    expect(generate.disabled).toBe(false);
+    generate.click();
+    await settle();
+    expect(sent(fetch)).toHaveLength(1);
+  });
+
   it("a failed Regenerate keeps the existing link", async () => {
     await chrome.storage.local.set({
       CLOUD_TOKEN: "t",

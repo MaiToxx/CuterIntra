@@ -167,7 +167,7 @@ async function fetchMarks(
   token: string,
   cursusId: string,
 ): Promise<MarkedProject[] | null> {
-  const url = `https://intrapy.intra.42.fr/api/v1/users/${login}/projects/marked?cursus_id=${cursusId}`;
+  const url = `https://intrapy.intra.42.fr/api/v1/users/${encodeURIComponent(login)}/projects/marked?cursus_id=${encodeURIComponent(cursusId)}`;
   try {
     const res = await fetch(url, {
       headers: { Authorization: token },
@@ -197,6 +197,9 @@ async function getMarks(
   if (fetched) marksCache[key] = fetched;
   return fetched;
 }
+
+/** How long a burst of sidebar mutations is gathered before one look at the marks. */
+const MARKS_RECHECK_MS = 100;
 
 // prefix: the MARKS heading of another student's profile carries a count
 const findCard = (title: "PROJECTS" | "MARKS") =>
@@ -236,7 +239,7 @@ export function createChevronElement(): SVGElement {
 
 export function createProjectLink(project: MarkedProject): HTMLAnchorElement {
   const link = document.createElement("a");
-  link.href = `https://projects.intra.42.fr/projects/${project.project_slug}/projects_users/${project.projects_user_id}`;
+  link.href = `https://projects.intra.42.fr/projects/${encodeURIComponent(String(project.project_slug))}/projects_users/${encodeURIComponent(String(project.projects_user_id))}`;
   link.target = "_blank";
   link.rel = "noreferrer";
   link.className = "text-legacy-main hover:underline text-xs";
@@ -891,7 +894,12 @@ export async function initMarks() {
     const wrapper = sidebar?.nextElementSibling as HTMLElement | null;
     if (wrapper) {
       let enhancing = false;
-      const observer = new MutationObserver(() => {
+      // One look per burst: the check scans every dashboard card and every
+      // row, and ran on each mutation batch of the sidebar for the life of
+      // the page, this extension's own redraws included.
+      let queued: ReturnType<typeof setTimeout> | null = null;
+      const recheck = () => {
+        queued = null;
         if (enhancing) return;
         const marksCard = findCard("MARKS");
         if (!marksCard || !wrapper.contains(marksCard)) return;
@@ -904,6 +912,10 @@ export async function initMarks() {
             enhancing = false;
           },
         );
+      };
+      const observer = new MutationObserver(() => {
+        if (enhancing || queued !== null) return;
+        queued = setTimeout(recheck, MARKS_RECHECK_MS);
       });
       observer.observe(wrapper, { childList: true, subtree: true });
       sidebarObservers.push(observer);

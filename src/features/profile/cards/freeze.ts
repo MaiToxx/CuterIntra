@@ -20,7 +20,7 @@ const TOKEN_WAIT_MS = 20000;
 async function fetchCursusData(login: string, token: string): Promise<any[]> {
   try {
     const res = await fetch(
-      `https://intrapy.intra.42.fr/api/v1/users/${login}/cursus`,
+      `https://intrapy.intra.42.fr/api/v1/users/${encodeURIComponent(login)}/cursus`,
       { headers: { Authorization: token }, signal: AbortSignal.timeout(15_000) },
     );
     if (!res.ok) {

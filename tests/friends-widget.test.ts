@@ -25,7 +25,8 @@ vi.mock("../src/features/account/account.ts", () => ({
   clearAuthFailed: async () => {},
   syncToCloud: async () => true,
 }));
-vi.mock("../src/core/intra/intrapy.ts", () => ({
+vi.mock("../src/core/intra/intrapy.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/core/intra/intrapy.ts")>()),
   waitForIntrapyToken: async () => mocks.token,
 }));
 vi.mock("../src/features/clusters/clusters.data.ts", () => ({

@@ -7,8 +7,9 @@
  * the popup, the hub footer and its Reconnect banner, the friends widget, the
  * profile editor and the calendar panel. They all go through loginWith42(),
  * which asks here, so no entry point can skip it. Accepting is remembered on
- * this browser only (SIGNIN_DISCLOSURE_ACCEPTED is a LOCAL_ONLY key): a later
- * sign-in or a Reconnect does not ask again.
+ * this browser only (SIGNIN_DISCLOSURE_ACCEPTED is a LOCAL_ONLY key): a
+ * Reconnect does not ask again, a sign-in after a sign-out does (it can be
+ * another student's, on the school's shared computers).
  *
  * The popup shows the same text inline (a modal in a 320 px popup would be
  * cut off) and stores the acceptance itself before calling loginWith42().

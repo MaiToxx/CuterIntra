@@ -294,6 +294,8 @@ export async function retryPendingUploadCleanup(): Promise<void> {
   if (visitRetried) return;
   visitRetried = true;
   try {
+    // Signed out, nothing can be deleted: no storage read on each visit.
+    if (!(await getConfigMany(["CLOUD_TOKEN"])).CLOUD_TOKEN) return;
     const pending = await readPending();
     if (!pending || pending.slots.length === 0) return;
     const since = Date.now() - pending.triedAt;

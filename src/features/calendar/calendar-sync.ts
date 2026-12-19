@@ -1,5 +1,7 @@
 import { getWorkerFeatures, workerFetch } from "../../core/worker.ts";
 import { parseIntraDate } from "../../core/intra/intra-date.ts";
+import { getConfigMany } from "../../core/config.ts";
+import { pageIsAnotherStudents } from "../../core/intra/intrapy.ts";
 import { fetchOwnEvents, isOwnProfilePage } from "./own-events.ts";
 import type { CalendarEvent } from "../logtime/types.ts";
 import { TIG_KIND, shownTigs, tigEvents } from "./tig.ts";
@@ -239,6 +241,9 @@ export async function syncCalendarIcs(
   const calendarToken = store["CALENDAR_SYNC_TOKEN"] as string;
 
   if (!sessionToken || !cloudLogin || !calendarToken) return;
+  // The events are read with the page's own Intra session: on a shared
+  // browser they can be another student's than the signed-in account's.
+  if (pageIsAnotherStudents(cloudLogin)) return;
 
   const currentHash = computeHash(events);
   if (!force && store["CALENDAR_EVENTS_HASH"] === currentHash) return;
@@ -300,13 +305,15 @@ export function feedEvents(events: CalendarEvent[], all: boolean): IcsEvent[] {
 export async function maybeSyncCalendar(): Promise<void> {
   if (!isOwnProfilePage()) return;
   try {
-    const store = await chrome.storage.local.get([
+    // From the settings snapshot: this ran on every visit of your profile,
+    // one storage round trip each, for most students to learn they have no link.
+    const store = await getConfigMany([
       "CLOUD_TOKEN",
       "CLOUD_LOGIN",
       "CALENDAR_SYNC_TOKEN",
       "CALENDAR_ALL_CAMPUS_EVENTS",
       "CALENDAR_EVALUATIONS",
-    ]);
+    ] as const);
     if (!store.CLOUD_TOKEN || !store.CLOUD_LOGIN || !store.CALENDAR_SYNC_TOKEN) {
       return;
     }

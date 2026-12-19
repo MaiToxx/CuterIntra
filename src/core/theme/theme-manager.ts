@@ -144,8 +144,13 @@ function useLightPresetOverrides(on: boolean, after: HTMLElement): void {
   setSheetEnabled(link, true);
 }
 
+/** The latest applyThemePreset() call: an older one finishing last wrote its preset. */
+let presetRun = 0;
+
 async function applyThemePreset() {
+  const run = ++presetRun;
   const presetKey = await getActivePreset();
+  if (run !== presetRun) return;
   const isDark = document.documentElement.classList.contains("dark");
 
   let styleEl = document.getElementById(

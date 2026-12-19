@@ -13,6 +13,19 @@ export const WORKER_URL: string = __WORKER_URL__.replace(/\/+$/, "");
 /** Host of the worker, e.g. "api.betterintra.com" (for user-facing text). */
 export const WORKER_HOST: string = new URL(WORKER_URL).host;
 
+/**
+ * An image the worker or the Intra serves, not a site a profile's owner
+ * chose (and that would see the address of everyone who opens the profile).
+ */
+export function isServedByUsOrIntra(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.origin === new URL(WORKER_URL).origin || /(^|\.)intra\.42\.fr$/.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Match pattern covering every worker URL (host permissions). */
 export const WORKER_ORIGIN_PATTERN: string = `${new URL(WORKER_URL).origin}/*`;
 

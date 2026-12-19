@@ -67,6 +67,7 @@
   "Show {seat} on the cluster map": "Afficher {seat} sur la carte des clusters",
   "Shows how many times you acted as a corrector (evaluator) per month, and how many of those evaluations you marked as failed (below 50%) — with the success percentage": "Montre combien de fois tu as corrigé (en tant qu’évaluateur) chaque mois, et combien de ces évaluations tu as notées en échec (moins de 50 %), avec le taux de réussite",
   "Sign in with 42 first (bottom of this editor) to upload images.": "Connecte-toi d’abord avec 42 (en bas de cet éditeur) pour importer des images.",
+  "Cuter Intra is signed in as {login}, not with this Intra account: sign out of Cuter Intra first.": "Cuter Intra est connecté en tant que {login}, pas avec ce compte Intra : déconnecte-toi d’abord de Cuter Intra.",
   "Solid": "Plein",
   "Start": "Début",
   "Stretch": "Étirer",

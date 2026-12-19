@@ -10,6 +10,7 @@ import { renderSubjectBadge } from "./ui.ts";
 import { waitForElement } from "../../core/dom/dom-wait.ts";
 
 import { workerFetch } from "../../core/worker.ts";
+import { pageIsAnotherStudents } from "../../core/intra/intrapy.ts";
 import { t } from "../../core/i18n/i18n.ts";
 const CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 
@@ -90,6 +91,8 @@ async function cloudClient(): Promise<CloudClient | null> {
     getConfig("CLOUD_LOGIN"),
   ]);
   if (!token || !login) return null;
+  // another student's visit, on a shared computer, is not the account's
+  if (pageIsAnotherStudents(login)) return null;
   return { token, login };
 }
 

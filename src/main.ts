@@ -19,7 +19,8 @@ import {
   initThemeManager,
   getIsLight,
 } from "./core/theme/theme-manager.ts";
-import { maybePromptRestore } from "./features/account/account.ts";
+import { getCloudLogin, logoutCloud, maybePromptRestore } from "./features/account/account.ts";
+import { warnOtherAccount } from "./features/account/account-switch.ts";
 import { initGlobalTooltips } from "./core/dom/tooltip.ts";
 import { ensureCampusData } from "./features/campus/campus.ts";
 import { updateNavAvatar } from "./features/profile/header/visuals.ts";
@@ -291,6 +292,7 @@ void i18nReady.then(function v2Warning() {
         }
 
         await maybePromptRestore();
+        void warnOtherAccount(await getCloudLogin(), logoutCloud).catch(() => {});
       } catch (error) {
         console.error("Error during init of Cuter Intra :", error);
         // A failed start-up must not leave the avatar hidden.

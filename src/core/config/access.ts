@@ -122,6 +122,9 @@ function normalizeConfigValue<T extends ConfigKey>(
   return value as BetterIntraConfig[T];
 }
 
+/** A campus id: 42's are numbers, letters are allowed for a campus file of ours. */
+export const CAMPUS_ID_PATTERN = /^[\w-]{1,40}$/;
+
 /**
  * Whether a raw value has the structure CONFIG_DEFAULT gives its key: the
  * check a backup file and a cloud copy go through before they are written to
@@ -129,7 +132,12 @@ function normalizeConfigValue<T extends ConfigKey>(
  * rules live with its defs (features/hub/backup.ts). Unknown keys are refused.
  */
 export function isValidStoredValue(key: string, value: unknown): boolean {
-  if (!(key in CONFIG_DEFAULT)) return false;
+  // own keys only: "__proto__" or "constructor" in a file is not a setting
+  if (!Object.hasOwn(CONFIG_DEFAULT, key)) return false;
+  if (key === "CLUSTERS_CAMPUS") {
+    // it ends up in a worker URL (campus.ts)
+    return typeof value === "string" && (value === "" || CAMPUS_ID_PATTERN.test(value));
+  }
   const reference: unknown = CONFIG_DEFAULT[key as ConfigKey];
   if (reference === null) {
     // nullable keys hold null or an object (a cache, the account)

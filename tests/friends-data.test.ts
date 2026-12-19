@@ -17,7 +17,8 @@ vi.mock("../src/features/account/account.ts", () => ({
   hashLogin: vi.fn(async (login: string) => `hashed-${login}`),
 }));
 const intrapy = vi.hoisted(() => ({ token: "Bearer t" as string | null }));
-vi.mock("../src/core/intra/intrapy.ts", () => ({
+vi.mock("../src/core/intra/intrapy.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/core/intra/intrapy.ts")>()),
   waitForIntrapyToken: vi.fn(async () => intrapy.token),
 }));
 

@@ -107,6 +107,9 @@ describe("background: FT_FETCH_INTRA_PAGE", () => {
       "https://profile.intra.42.fr/oauth/applications",
       "https://projects.intra.42.fr/users/bob/feedbacks?as=corrector&page=1&x=1",
       "https://profile.intra.42.fr/users/bob/correction_point_historics/../../oauth",
+      // a "login" of dots: the pattern saw /users/../, fetch() read /oauth/...
+      "https://profile.intra.42.fr/users/../oauth/correction_point_historics",
+      "https://projects.intra.42.fr/users/../feedbacks?as=corrector&page=1",
     ]) {
       expect(await ask(other)).toEqual({ ok: false });
     }

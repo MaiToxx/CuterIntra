@@ -97,7 +97,7 @@ export function exportableSettings(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(items)) {
-    if (!(key in CONFIG_DEFAULT)) continue;
+    if (!Object.hasOwn(CONFIG_DEFAULT, key)) continue;
     if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
     out[key] = parseLegacyJson(value);
   }
@@ -181,7 +181,7 @@ export function sanitizeBackup(data: unknown): Record<string, unknown> {
   }
   const out: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(data as Record<string, unknown>)) {
-    if (!(key in CONFIG_DEFAULT)) continue;
+    if (!Object.hasOwn(CONFIG_DEFAULT, key)) continue;
     if (BACKUP_EXCLUDED_KEYS.has(key)) continue;
     const value = parseLegacyJson(raw);
     if (key === "CUSTOM_PRESETS") {

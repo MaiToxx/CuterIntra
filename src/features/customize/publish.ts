@@ -12,6 +12,7 @@ import { getConfigMany, type ConfigKey } from "../../core/config.ts";
 import { getPushFailure, pushPartial } from "../account/account.ts";
 import { PUBLIC_LOOK_KEYS } from "./public-look.ts";
 import { EXTRAS_KEYS } from "../profile/extras/extras.ts";
+import { pageIsAnotherStudents } from "../../core/intra/intrapy.ts";
 
 const SHARE_KEY: ConfigKey = "CUSTOM_SHARE_LOOK";
 /** The changes waiting to be published, key -> when (a local-only setting). */
@@ -111,8 +112,9 @@ export async function flushLookPublish(options: { hubOnly?: boolean } = {}): Pro
   ]);
   const pending = Object.keys(readPending(raw[PENDING_KEY])).filter(isPublic);
   if (pending.length === 0) return;
-  const c = await getConfigMany([SHARE_KEY, "CLOUD_TOKEN", "CLOUD_SYNC_ENABLED"]);
+  const c = await getConfigMany([SHARE_KEY, "CLOUD_TOKEN", "CLOUD_LOGIN", "CLOUD_SYNC_ENABLED"]);
   if (!c.CLOUD_TOKEN || raw.CLOUD_AUTH_FAILED || raw.PENDING_SETTINGS_RESTORE) return;
+  if (c.CLOUD_LOGIN && pageIsAnotherStudents(c.CLOUD_LOGIN)) return;
   const done = () =>
     updatePending((now) => {
       for (const key of pending) if ((now[key] ?? 0) < startedAt) delete now[key];
@@ -157,6 +159,9 @@ const DEFAULT_PUSHED = "LOOK_DEFAULT_PUBLISHED";
  * install has no old default to replace: its first push carries the new one.
  */
 export async function publishDefaultLookOnce(): Promise<void> {
+  // Signed out (most students) nothing is pushed: no storage read either, on
+  // every Intra page. From the settings snapshot, which start-up has read.
+  if (!(await getConfigMany(["CLOUD_TOKEN"])).CLOUD_TOKEN) return;
   const raw = await chrome.storage.local.get([
     SHARE_KEY,
     DEFAULT_PUSHED,

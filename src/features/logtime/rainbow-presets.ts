@@ -44,7 +44,11 @@ export const RAINBOW_PALETTES: Record<string, RainbowPalette> = {
 export function resolveRainbowColors(
   paletteId: string | undefined | null,
 ): string {
+  // hasOwn: the id can be another student's, and "constructor" is a truthy
+  // lookup in any object, with no colours to join
   const palette =
-    (paletteId && RAINBOW_PALETTES[paletteId]) || RAINBOW_PALETTES.rainbow;
+    paletteId && Object.hasOwn(RAINBOW_PALETTES, paletteId)
+      ? RAINBOW_PALETTES[paletteId]
+      : RAINBOW_PALETTES.rainbow;
   return palette.colors.join(", ");
 }

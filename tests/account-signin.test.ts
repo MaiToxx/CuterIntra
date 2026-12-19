@@ -10,7 +10,8 @@ vi.mock("../src/core/worker.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/core/worker.ts")>()),
   AUTH_MODE: "intra",
 }));
-vi.mock("../src/core/intra/intrapy.ts", () => ({
+vi.mock("../src/core/intra/intrapy.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/core/intra/intrapy.ts")>()),
   waitForIntrapyToken: async () => "Bearer intra-jwt",
   getStoredIntrapyToken: () => null,
   isJwtExpired: () => false,

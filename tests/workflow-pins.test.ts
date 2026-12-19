@@ -27,6 +27,29 @@ describe("workflows", () => {
     for (const f of files) expect(read(f), f).not.toContain("lts/*");
   });
 
+  it("leave no token in .git/config, and run no dependency's install script", () => {
+    for (const f of files) {
+      const text = read(f).replace(/\r\n/g, "\n");
+      for (const step of text.split(/\n(?= {6}- )/).filter((b) => b.includes("actions/checkout@"))) {
+        expect(step, f).toContain("persist-credentials: false");
+      }
+      for (const line of text.split("\n").filter((l) => /^\s*(run: )?npm ci\b/.test(l))) {
+        expect(line, f).toContain("--ignore-scripts");
+      }
+    }
+  });
+
+  it("give CI a read-only token, and never paste a ref or an event field into a script", () => {
+    expect(read("ci.yaml")).toMatch(/^permissions:\r?\n {2}contents: read/m);
+    for (const f of files) {
+      const pasted = read(f)
+        .split(/\r?\n/)
+        .filter((l) => /\$\{\{\s*github\.(ref|head_ref|event)/.test(l))
+        .filter((l) => !/^\s*[A-Z_]+: \$\{\{[^}]*\}\}\s*$/.test(l));
+      expect(pasted, f).toEqual([]);
+    }
+  });
+
   it("the release drafter reads commit subjects from the environment, on pushes only", () => {
     const drafter = read("release-drafter.yaml");
     expect(drafter).not.toMatch(/^\s*pull_request/m);

@@ -18,6 +18,7 @@ import { requestVisitorPreset } from "../../core/theme/theme-events.ts";
 import { sanitizeCssUrl, sanitizeHexColor } from "../../core/security/css-sanitize.ts";
 import { AVATAR_SELECTOR, DASHBOARD_CARD_SELECTOR } from "../../core/intra/selectors.ts";
 import { msg } from "../../core/i18n/i18n.ts";
+import { isServedByUsOrIntra } from "../../core/worker.ts";
 
 /** Elements the Intra v3 theme paints with the page background colour. */
 const PAGE_SURFACES =
@@ -610,10 +611,8 @@ export async function applyVisitorLook(look: Partial<CustomizeConfig> | null): P
   const key = JSON.stringify(visitorLook);
   if (key === visitorLookKey && document.getElementById(VISITOR_STYLE_ID)) return;
   visitorLookKey = key;
-  const { CUSTOM_SHOW_OTHERS_LOOK, DISABLE_ANIMATIONS } = await getConfigMany([
-    "CUSTOM_SHOW_OTHERS_LOOK",
-    ...VIEWER_KEYS,
-  ]);
+  const { CUSTOM_SHOW_OTHERS_LOOK, PROFILE_SHOW_OTHERS_IMAGES, DISABLE_ANIMATIONS } =
+    await getConfigMany(["CUSTOM_SHOW_OTHERS_LOOK", "PROFILE_SHOW_OTHERS_IMAGES", ...VIEWER_KEYS]);
   if (CUSTOM_SHOW_OTHERS_LOOK === false) {
     visitorLookKey = "";
     setStyle(VISITOR_STYLE_ID, "");
@@ -627,10 +626,30 @@ export async function applyVisitorLook(look: Partial<CustomizeConfig> | null): P
   );
   setStyle(
     VISITOR_STYLE_ID,
-    buildLookCss(visitorLook, { disableAnimations: DISABLE_ANIMATIONS === true }),
+    buildLookCss(shownLookImages(visitorLook, PROFILE_SHOW_OTHERS_IMAGES !== false), {
+      disableAnimations: DISABLE_ANIMATIONS === true,
+    }),
   );
   const own = document.getElementById(CSS_ID);
   if (own && own.nextElementSibling) own.parentElement?.appendChild(own);
+}
+
+/**
+ * A visited look as this viewer shows it. Its page background can be a link
+ * to any website, which then sees the address of everyone who opens the
+ * profile: with "Load images from other sites" off, only an upload or an
+ * Intra image is kept, as for the avatar, banner and background
+ * (visuals.ts shownPeerVisuals).
+ */
+export function shownLookImages(
+  look: Partial<CustomizeConfig>,
+  externalImages: boolean,
+): Partial<CustomizeConfig> {
+  const url = look.CUSTOM_PAGE_BG_URL;
+  if (externalImages || typeof url !== "string" || url === "" || isServedByUsOrIntra(url)) {
+    return look;
+  }
+  return { ...look, CUSTOM_PAGE_BG_URL: "" };
 }
 
 /** True while a visitor look is displayed. */
@@ -648,7 +667,7 @@ export async function initCustomize(): Promise<void> {
     if (area !== "local") return;
     const viewer = VIEWER_KEYS.some((k) => k in changes);
     if (viewer || CUSTOMIZE_KEYS.some((k) => k in changes)) void applyCustomizations();
-    if (viewer || "CUSTOM_SHOW_OTHERS_LOOK" in changes) {
+    if (viewer || "CUSTOM_SHOW_OTHERS_LOOK" in changes || "PROFILE_SHOW_OTHERS_IMAGES" in changes) {
       visitorLookKey = "";
       void applyVisitorLook(visitorLook);
     }

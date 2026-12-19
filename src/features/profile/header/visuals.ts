@@ -15,7 +15,7 @@ import { getConfig, getConfigMany } from "../../../core/config.ts";
 import { waitForElement } from "../../../core/dom/dom-wait.ts";
 import { AVATAR_SELECTOR, EDIT_VISUALS_HASH } from "../../../core/intra/selectors.ts";
 import { fetchUserVisuals } from "../../account/account.ts";
-import { WORKER_URL } from "../../../core/worker.ts";
+import { isServedByUsOrIntra } from "../../../core/worker.ts";
 import { sanitizeVisualUrls } from "./visuals-sanitize.ts";
 import { applyOwnProfileExtras } from "../extras/extras-apply.ts";
 import type { VisualUrls } from "./visuals-types.ts";
@@ -73,15 +73,7 @@ const hasVisuals = (urls: VisualUrls): boolean =>
  */
 let peerExternalImages = true;
 
-/** An image the worker or the Intra serves, not a site the profile's owner chose. */
-function isHostedHere(url: string): boolean {
-  try {
-    const u = new URL(url);
-    return u.origin === new URL(WORKER_URL).origin || /(^|\.)intra\.42\.fr$/.test(u.hostname);
-  } catch {
-    return false;
-  }
-}
+const isHostedHere = isServedByUsOrIntra;
 
 /**
  * What this viewer shows of another student's visuals. An avatar, a banner

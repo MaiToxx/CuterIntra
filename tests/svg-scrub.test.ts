@@ -76,9 +76,101 @@ describe("scrubSvg", () => {
     expect(css).not.toContain("evil.example");
     expect(css).toContain("url(#g)");
     // a shared /g regex used with .test() skipped every other element
-    expect(svg.querySelector("#one")!.getAttribute("style")).toBe("fill:none");
-    expect(svg.querySelector("#two")!.getAttribute("style")).toBe("fill:none");
+    expect(svg.querySelector("#one")!.hasAttribute("style")).toBe(false);
+    expect(svg.querySelector("#two")!.hasAttribute("style")).toBe(false);
     expect(svg.querySelector("#three")!.getAttribute("style")).toBe("fill:url(#g)");
+  });
+});
+
+/** Everything left in the tree: names and values of attributes, and the CSS. */
+const leftovers = (root: Element): string =>
+  [root, ...root.querySelectorAll("*")]
+    .map((el) => `${[...el.attributes].map((x) => `${x.name}=${x.value}`).join(" ")} ${el.localName === "style" ? el.textContent : ""}`)
+    .join("\n");
+
+describe("scrubSvg, spellings a list of literal names misses", () => {
+  const XL = 'xmlns:x="http://www.w3.org/1999/xlink" xmlns:h="http://www.w3.org/1999/xhtml"';
+
+  it("an href under another xlink prefix", () => {
+    const svg = scrubbed(
+      `<g ${XL}><a id="a" x:href="javascript:alert(1)"/><image id="i" x:href="https://evil.example/p.png"/><use id="u" x:href="https://evil.example/a.svg#b"/><set id="s" attributeName="x:href" to="javascript:alert(1)"/></g>`,
+    );
+    expect(leftovers(svg)).not.toMatch(/evil\.example|javascript/);
+    expect(svg.querySelector("#u")).toBeNull();
+    expect(svg.querySelector("#s")).toBeNull();
+  });
+
+  it("elements that are not SVG: an <img> loads as soon as it is imported", () => {
+    const svg = scrubbed(
+      `<g ${XL}><h:img src="https://evil.example/1"/><h:video poster="https://evil.example/2"/><h:input type="image" src="https://evil.example/3"/><rect id="kept"/></g>`,
+    );
+    expect(leftovers(svg)).not.toContain("evil.example");
+    expect(svg.querySelector("#kept")).not.toBeNull();
+  });
+
+  it("CSS that loads without a plain url(): escapes, image-set(), an escaped @import", () => {
+    const svg = scrubbed(
+      [
+        '<rect style="fill:u\\72l(https://evil.example/1.png)"/>',
+        "<rect style=\"mask:image-set('https://evil.example/2.png' 1x)\"/>",
+        '<style>@\\69mport "https://evil.example/3.css"; .a{fill:red}</style>',
+        '<style>.b{mask:url(/* x */"https://evil.example/4.png")}</style>',
+      ].join(""),
+    );
+    expect(leftovers(svg)).not.toContain("evil.example");
+  });
+
+  it("a remote url() in a presentation attribute", () => {
+    const svg = scrubbed(
+      '<rect id="m" mask="url(https://evil.example/m.png)" fill="url(#g)"/><rect id="e" cursor="u\\72l(https://evil.example/c.cur)"/><animate attributeName="mask" to="url(https://evil.example/t.png)"/>',
+    );
+    expect(leftovers(svg)).not.toContain("evil.example");
+    expect(svg.querySelector("#m")!.getAttribute("fill")).toBe("url(#g)");
+  });
+
+  it("keeps only drawing properties: nothing that could lay an overlay over the page", () => {
+    const svg = scrubbed(
+      '<style>/* c */ .cls-1, .cls-2{fill:#0ff;stroke-width:2px;position:fixed;inset:0;z-index:99999;background:#fff;content:"Session expired"}</style><rect id="r" class="cls-1" style="fill:red;position:fixed;inset:0"/>',
+    );
+    expect(svg.querySelector("style")!.textContent!.replace(/\s/g, "")).toBe(".cls-1,.cls-2{fill:#0ff;stroke-width:2px}");
+    expect(svg.querySelector("#r")!.getAttribute("style")).toBe("fill:red");
+  });
+
+  it("keeps the drawing inside its box: the root can neither overflow nor scale, :host rules are dropped", () => {
+    const svg = scrubbed(
+      '<style>svg{fill:red} :host{transform:scale(80)} svg:not(:host) rect{fill:blue}</style><text style="font-size:4000px">x</text>',
+    );
+    const doc = parse(
+      '<style>svg{overflow:visible;transform:scale(80)}</style>',
+    );
+    doc.documentElement.setAttribute("style", "overflow:visible;transform:scale(80)");
+    doc.documentElement.setAttribute("overflow", "visible");
+    doc.documentElement.setAttribute("transform", "scale(80)");
+    scrubSvg(doc);
+    const root = doc.documentElement;
+    expect(root.getAttribute("style")).toMatch(/overflow:hidden!important;transform:none!important$/);
+    expect(root.hasAttribute("overflow")).toBe(false);
+    expect(root.hasAttribute("transform")).toBe(false);
+    expect(svg.querySelector("style")!.textContent!.replace(/\s/g, "")).toBe("svg{fill:red}");
+  });
+});
+
+describe("svgFromUntrustedMarkup, drawn in the page's own document", () => {
+  it("puts its style rules on its own shapes, so none of them reaches the page", () => {
+    const svg = svgFromUntrustedMarkup(
+      `<svg ${NS} class="fixed inset-0"><style>.cls-1{fill:#0ff} rect{stroke:red} body{display:none}</style><rect class="cls-1 fixed"/><rect class="cls-1" style="fill:blue"/></svg>`,
+    )!;
+    expect(svg.querySelector("style")).toBeNull();
+    expect(leftovers(svg)).not.toContain("class=");
+    const [one, two] = svg.querySelectorAll("rect");
+    expect(one.getAttribute("style")).toBe("fill:#0ff;stroke:red");
+    // the shape's own style still wins over the sheet
+    expect(two.getAttribute("style")).toBe("fill:#0ff;stroke:red;fill:blue");
+  });
+
+  it("an invalid selector costs its rule, not the icon", () => {
+    const svg = svgFromUntrustedMarkup(`<svg ${NS}><style>..x{fill:red} .a{fill:red}</style><rect class="a"/></svg>`)!;
+    expect(svg.querySelector("rect")!.getAttribute("style")).toBe("fill:red");
   });
 });
 

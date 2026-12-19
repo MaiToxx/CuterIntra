@@ -280,6 +280,15 @@ const INTRA_PAGE_PATHS = [
   /^https:\/\/profile\.intra\.42\.fr\/users\/[a-z0-9_.-]+\/correction_point_historics$/i,
 ];
 
+function normalizedUrl(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  try {
+    return new URL(url).href;
+  } catch {
+    return null;
+  }
+}
+
 /** One of our content scripts on an Intra page, not another context. */
 function fromIntraPage(sender: chrome.runtime.MessageSender): boolean {
   if (sender.id !== chrome.runtime.id) return false;
@@ -292,15 +301,14 @@ function fromIntraPage(sender: chrome.runtime.MessageSender): boolean {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "FT_FETCH_INTRA_PAGE") {
-    if (
-      !fromIntraPage(sender) ||
-      typeof message.url !== "string" ||
-      !INTRA_PAGE_PATHS.some((allowed) => allowed.test(message.url))
-    ) {
+    // Checked as fetch() will read it: "/users/../x" passed the pattern and
+    // was fetched as "/x", with the user's Intra cookies.
+    const page = normalizedUrl(message.url);
+    if (!fromIntraPage(sender) || !page || !INTRA_PAGE_PATHS.some((allowed) => allowed.test(page))) {
       sendResponse({ ok: false });
       return false;
     }
-    fetchIntraPage(message.url)
+    fetchIntraPage(page)
       .then(sendResponse)
       .catch(() => sendResponse({ ok: false }));
     return true;

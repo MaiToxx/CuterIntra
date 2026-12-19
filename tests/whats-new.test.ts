@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import pkg from "../package.json";
 import { compareVersions } from "../src/core/update-check.ts";
 import {
@@ -8,6 +8,7 @@ import {
   featureRelease,
   markGearWhenNew,
   openWhatsNew,
+  resetWhatsNewSeen,
   whatsNewPending,
 } from "../src/features/hub/whats-new.ts";
 
@@ -15,6 +16,8 @@ const installed = featureRelease(pkg.version);
 
 beforeEach(async () => {
   await chrome.storage.local.clear();
+  // each test is a new page: what the last one read is gone
+  resetWhatsNewSeen();
   document.body.innerHTML = "";
   // jsdom has no <dialog> methods
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -49,9 +52,31 @@ describe("pending", () => {
     if (!WHATS_NEW.some((entry) => entry.release === installed)) return;
     expect(await whatsNewPending(pkg.version)).toBe(true);
     await chrome.storage.local.set({ [WHATS_NEW_SEEN_KEY]: "0.1" });
+    resetWhatsNewSeen();
     expect(await whatsNewPending(pkg.version)).toBe(true);
     await chrome.storage.local.set({ [WHATS_NEW_SEEN_KEY]: installed });
+    resetWhatsNewSeen();
     expect(await whatsNewPending(pkg.version)).toBe(false);
+  });
+
+  it("is read once per page, and follows the notes opened in another tab", async () => {
+    if (!WHATS_NEW.some((entry) => entry.release === installed)) return;
+    const storage = chrome.storage as unknown as { onChanged?: unknown };
+    const listeners: ((changes: object, area: string) => void)[] = [];
+    storage.onChanged = { addListener: (fn: (c: object, a: string) => void) => listeners.push(fn) };
+    const get = vi.spyOn(chrome.storage.local, "get");
+    try {
+      expect(await whatsNewPending(pkg.version)).toBe(true);
+      expect(await whatsNewPending(pkg.version)).toBe(true);
+      expect(get).toHaveBeenCalledTimes(1);
+      // another tab opened them: its write reaches this page as a change
+      for (const fn of listeners) fn({ [WHATS_NEW_SEEN_KEY]: { newValue: installed } }, "local");
+      expect(await whatsNewPending(pkg.version)).toBe(false);
+      expect(get).toHaveBeenCalledTimes(1);
+    } finally {
+      get.mockRestore();
+      delete storage.onChanged;
+    }
   });
 });
 

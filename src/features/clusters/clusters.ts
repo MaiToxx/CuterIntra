@@ -54,7 +54,7 @@ export async function initClusters() {
     window.location.hash = `#cluster-${value}`;
 
     const nativeTab = document.querySelector<HTMLAnchorElement>(
-      `a[href="#cluster-${value}"]`,
+      `a[href="#cluster-${CSS.escape(value)}"]`,
     );
     if (nativeTab) nativeTab.click();
 

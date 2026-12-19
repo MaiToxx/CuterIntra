@@ -1,6 +1,7 @@
 import { getConfig } from "../../../core/config.ts";
 import { loadCampusData } from "../../campus/campus.ts";
 import { TITLE_BADGE_SELECTOR } from "../../../core/intra/selectors.ts";
+import { sanitizeHttpUrl } from "../../../core/security/safe-url.ts";
 
 interface CampusBadgeData {
   badgeBaseUrl: string;
@@ -50,11 +51,12 @@ export async function getBadgeUrl(name: string): Promise<string | null> {
   const data = await getCampusBadgeData();
   if (!data) return null;
 
-  const resolved =
-    data.badges[name] ??
-    Object.entries(data.badges).find(([key]) => name.endsWith(key))?.[1];
-  if (!resolved) return null;
-  return data.badgeBaseUrl.replace("{name}", resolved);
+  const resolved = Object.hasOwn(data.badges, name)
+    ? data.badges[name]
+    : Object.entries(data.badges).find(([key]) => name.endsWith(key))?.[1];
+  if (typeof resolved !== "string" || !resolved) return null;
+  // the campus file comes from the network and this becomes a link: no javascript:
+  return sanitizeHttpUrl(data.badgeBaseUrl.replace("{name}", () => resolved)) || null;
 }
 
 export function wrapTitleBadges(root: ParentNode): void {

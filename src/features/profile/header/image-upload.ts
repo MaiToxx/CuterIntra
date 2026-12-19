@@ -9,6 +9,7 @@
  * trying a picture out replaced the published one even after Cancel.
  */
 import { getConfigMany } from "../../../core/config.ts";
+import { pageIsAnotherStudents } from "../../../core/intra/intrapy.ts";
 import { WORKER_URL, hashedLogin, workerErrorText, workerFetch } from "../../../core/worker.ts";
 import { msg, t } from "../../../core/i18n/i18n.ts";
 
@@ -99,6 +100,15 @@ export async function uploadProfileImage(
   const { CLOUD_LOGIN, CLOUD_TOKEN } = await getConfigMany(["CLOUD_LOGIN", "CLOUD_TOKEN"]);
   if (!CLOUD_LOGIN || !CLOUD_TOKEN) {
     return { ok: false, error: t("Sign in with 42 first (bottom of this editor) to upload images.") };
+  }
+  // A shared computer: the upload would replace the signed-in account's picture.
+  if (pageIsAnotherStudents(CLOUD_LOGIN)) {
+    return {
+      ok: false,
+      error: t("Cuter Intra is signed in as {login}, not with this Intra account: sign out of Cuter Intra first.", {
+        login: CLOUD_LOGIN,
+      }),
+    };
   }
   const res = await workerFetch(`/api/v1/private/images?slot=${slot}`, {
     method: "POST",

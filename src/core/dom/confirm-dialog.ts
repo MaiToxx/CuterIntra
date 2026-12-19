@@ -16,9 +16,13 @@ interface ConfirmDialogOptions {
   danger?: boolean;
 }
 
-export async function showConfirmDialog(
-  options: ConfirmDialogOptions,
-): Promise<boolean> {
+/** True when confirmed; cancelling and closing the dialog are both a no. */
+export async function showConfirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
+  return (await askDialog(options)) === true;
+}
+
+/** For two answers that both do something: null when closed without one. */
+export async function askDialog(options: ConfirmDialogOptions): Promise<boolean | null> {
   const {
     title = t("Restore cloud settings"),
     message,
@@ -42,11 +46,11 @@ export async function showConfirmDialog(
   const host = document.createElement("div");
   const shadow = host.attachShadow({ mode: "open" });
 
-  let resolvePromise!: (value: boolean) => void;
-  const promise = new Promise<boolean>((r) => (resolvePromise = r));
+  let resolvePromise!: (value: boolean | null) => void;
+  const promise = new Promise<boolean | null>((r) => (resolvePromise = r));
 
   let settled = false;
-  const resolve = (value: boolean) => {
+  const resolve = (value: boolean | null) => {
     if (settled) return;
     settled = true;
     dialog.close();
@@ -106,11 +110,11 @@ export async function showConfirmDialog(
   dialog.showModal();
 
   dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) resolve(false);
+    if (e.target === dialog) resolve(null);
   });
   // Escape closes a modal dialog by itself: without an answer the caller
   // waited for ever and the closed dialog stayed in the page.
-  dialog.addEventListener("close", () => resolve(false));
+  dialog.addEventListener("close", () => resolve(null));
 
   return promise;
 }

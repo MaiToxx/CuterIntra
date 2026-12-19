@@ -18,7 +18,8 @@ vi.mock("../src/core/crypto.ts", () => ({
 }));
 const dialog = vi.hoisted(() => ({ answer: vi.fn(async () => false) }));
 vi.mock("../src/core/dom/confirm-dialog.ts", () => ({ showConfirmDialog: dialog.answer }));
-vi.mock("../src/core/intra/intrapy.ts", () => ({
+vi.mock("../src/core/intra/intrapy.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/core/intra/intrapy.ts")>()),
   waitForIntrapyToken: async () => "Bearer intra-jwt",
   getStoredIntrapyToken: () => null,
   isJwtExpired: () => false,

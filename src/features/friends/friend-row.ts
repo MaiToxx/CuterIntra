@@ -89,10 +89,13 @@ function freezeLabel(friend: FriendData): string | null {
   });
 }
 
+/** The placeholder avatar's letter: an empty login (an oauth answer) threw. */
+const initial = (login: string): string => (login.charAt(0) || "?").toUpperCase();
+
 function clusterUrl(location: string): string {
   const cluster = findClusterForSeat(CLUSTERS, location);
   const hash = cluster ? `#cluster-${cluster.id}` : "";
-  return `https://meta.intra.42.fr/clusters?seat=${location}${hash}`;
+  return `https://meta.intra.42.fr/clusters?seat=${encodeURIComponent(location)}${hash}`;
 }
 
 export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
@@ -150,7 +153,7 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
     <!-- Avatar -->
     <div class="shrink-0 flex items-center" data-ft-avatar-col>
       <a
-        href="https://profile-v3.intra.42.fr/users/${friend.login}"
+        href="https://profile-v3.intra.42.fr/users/${encodeURIComponent(friend.login)}"
         target="_blank"
         rel="noopener noreferrer"
         class="flex"
@@ -201,7 +204,7 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
                         if (!wrapper) return;
                         render(
                           html`<span class="text-base font-bold"
-                            >${friend.login[0].toUpperCase()}</span
+                            >${initial(friend.login)}</span
                           >`,
                           wrapper,
                         );
@@ -219,7 +222,7 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
             >
               <div class="w-14 h-14 rounded-full ${medalClass}">
                 <span class="text-base font-bold"
-                  >${friend.login[0].toUpperCase()}</span
+                  >${initial(friend.login)}</span
                 >
               </div>
             </div>`}
@@ -247,7 +250,7 @@ export function renderFriendRow(friend: FriendData, opts: FriendRowOptions) {
 
     <!-- Main info -->
     <a
-      href="https://profile-v3.intra.42.fr/users/${friend.login}"
+      href="https://profile-v3.intra.42.fr/users/${encodeURIComponent(friend.login)}"
       target="_blank"
       rel="noopener noreferrer"
       class="no-underline text-base-content"

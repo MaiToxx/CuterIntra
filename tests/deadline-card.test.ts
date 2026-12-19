@@ -87,6 +87,29 @@ describe("initDeadlineCard", () => {
     expect(document.getElementById("ft-deadline-style")!.textContent).toContain("display:none");
   });
 
+  it("a widget React redraws gets its card back, with the date it shows now", async () => {
+    await chrome.storage.local.set({ PROFILE_DEADLINE_CARD: true });
+    resetConfigCache();
+    // already in the page: drawn at once, inside the watcher's first run
+    widget("Milestone deadline", "24/12/2099");
+    await initDeadlineCard();
+    await settle();
+    expect(document.getElementById(DEADLINE_ID)!.textContent).toContain("24/12/2099");
+
+    // React mounts a new widget (a cursus switch): the card went with the old one
+    widget("Milestone deadline", "02/03/2100");
+    await initDeadlineCard();
+    await settle();
+    expect(document.getElementById(DEADLINE_ID)!.textContent).toContain("02/03/2100");
+
+    // the same widget writes another date in place
+    document.querySelector("#block p:last-child")!.textContent = "05/05/2100";
+    await initDeadlineCard();
+    await settle();
+    expect(document.querySelectorAll(`#${DEADLINE_ID}`)).toHaveLength(1);
+    expect(document.getElementById(DEADLINE_ID)!.textContent).toContain("05/05/2100");
+  });
+
   it("leaves the days out when the countdown is off, and is drawn once", async () => {
     await chrome.storage.local.set({ PROFILE_DEADLINE_CARD: true, PROFILE_DEADLINE_COUNTDOWN: false });
     resetConfigCache();

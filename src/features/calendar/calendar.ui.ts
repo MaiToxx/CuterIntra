@@ -330,7 +330,7 @@ function renderPanel(el: Element | undefined) {
                   <button
                     type="button"
                     class="btn btn-primary btn-sm"
-                    ?disabled=${serverLink === "pending"}
+                    ?disabled=${serverLink === "pending" || generating > 0}
                     aria-busy="${serverLink === "pending" ? "true" : "false"}"
                     @click="${handleGenerate}"
                   >
@@ -393,44 +393,66 @@ function renderPanel(el: Element | undefined) {
   };
 
   const handleGenerate = async () => {
-    linkChanges++;
-    const store = await chrome.storage.local.get([
-      "CLOUD_TOKEN",
-      "CLOUD_LOGIN",
-    ]);
-    const sessionToken = String(store.CLOUD_TOKEN || "");
-    const cloudLogin = String(store.CLOUD_LOGIN || "");
-    if (!sessionToken || !cloudLogin) {
-      error = t("Sign in to Cuter Intra first (Sign in with 42 in the footer).");
-      await update();
-      return;
-    }
-
-    const uuid = crypto.randomUUID();
-    // workerFetch, not a bare fetch: a 401 flags CLOUD_AUTH_FAILED (the
-    // hub's "Sign in again"), and every failure used to read "Could not reach
-    // the server", an expired session and a rate limit included.
+    // Two clicks sent two links, and the answers could land in either order:
+    // the link kept here was then not the one the worker serves.
+    if (generating) return;
     generating++;
-    const res = await workerFetch("/api/v1/private/calendar/token", {
-      method: "POST",
-      body: { token: uuid },
-      auth: { login: cloudLogin, token: sessionToken },
-    });
-    generating--;
-    if (!res.ok) {
-      // the existing link, QR and button stay: the message sits above them
-      sessionExpired = res.status === 401;
-      error = generateError(res.status);
+    let held = true;
+    // before the update() that redraws the button, on every way out
+    const release = () => {
+      if (held) generating--;
+      held = false;
+    };
+    try {
+      linkChanges++;
+      const store = await chrome.storage.local.get([
+        "CLOUD_TOKEN",
+        "CLOUD_LOGIN",
+      ]);
+      const sessionToken = String(store.CLOUD_TOKEN || "");
+      const cloudLogin = String(store.CLOUD_LOGIN || "");
+      if (!sessionToken || !cloudLogin) {
+        release();
+        error = t("Sign in to Cuter Intra first (Sign in with 42 in the footer).");
+        await update();
+        return;
+      }
+
+      const uuid = crypto.randomUUID();
+      // workerFetch, not a bare fetch: a 401 flags CLOUD_AUTH_FAILED (the
+      // hub's "Sign in again"), and every failure used to read "Could not reach
+      // the server", an expired session and a rate limit included.
+      const res = await workerFetch("/api/v1/private/calendar/token", {
+        method: "POST",
+        body: { token: uuid },
+        auth: { login: cloudLogin, token: sessionToken },
+      });
+      release();
+      if (!res.ok) {
+        // the existing link, QR and button stay: the message sits above them
+        sessionExpired = res.status === 401;
+        error = generateError(res.status);
+        await update();
+        return;
+      }
+      await chrome.storage.local.set({ [TOKEN_KEY]: uuid });
+      error = null;
+      notice = null;
+      sessionExpired = false;
       await update();
-      return;
+      // fill the new feed now rather than at the next profile visit
+      void maybeSyncCalendar();
+    } catch {
+      // nothing was stored: the link shown, if any, is still the one served
+      error = generateError(0);
+    } finally {
+      // a throw (the extension reloaded under the page) kept the button
+      // disabled, and Stop sharing with it, until the page was reloaded
+      if (held) {
+        release();
+        await update();
+      }
     }
-    await chrome.storage.local.set({ [TOKEN_KEY]: uuid });
-    error = null;
-    notice = null;
-    sessionExpired = false;
-    await update();
-    // fill the new feed now rather than at the next profile visit
-    void maybeSyncCalendar();
   };
 
   // Regenerate kept a feed on the server and Wipe All Data took the settings

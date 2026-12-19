@@ -20,29 +20,50 @@ const EVENT_TYPES_TIMEOUT_MS = 5_000;
 const EVENT_TYPES_RETRY_MS = 60_000;
 let eventTypesFailedAt = 0;
 
+/**
+ * The file as this code reads it, or null for anything else. It is kept for
+ * an hour: one without `event_types` threw on every profile pass until then.
+ */
+function asEventTypes(raw: unknown): EventTypesData | null {
+  const types = (raw as { event_types?: unknown } | null)?.event_types;
+  if (!types || typeof types !== "object" || Array.isArray(types)) return null;
+  const clean: EventTypesData["event_types"] = {};
+  for (const [key, val] of Object.entries(types)) {
+    if (!val || typeof val !== "object") continue;
+    const { display, keywords } = val as { display?: unknown; keywords?: unknown };
+    clean[key] = {
+      display: typeof display === "string" ? display : key,
+      keywords: Array.isArray(keywords) ? keywords.filter((k): k is string => typeof k === "string") : [],
+    };
+  }
+  return { event_types: clean };
+}
+
 async function fetchEventTypesData(): Promise<EventTypesData | null> {
   let stale: EventTypesData | null = null;
   try {
     const cached = await chrome.storage.local.get(EVENT_TYPES_CACHE_KEY);
     const cachedData = cached[EVENT_TYPES_CACHE_KEY] as
-      | { data: EventTypesData; timestamp: number }
+      | { data: unknown; timestamp: number }
       | undefined;
+    const cachedTypes = asEventTypes(cachedData?.data);
     if (
-      cachedData &&
-      Date.now() - cachedData.timestamp < EVENT_TYPES_CACHE_TTL
+      cachedTypes &&
+      Date.now() - Number(cachedData?.timestamp) < EVENT_TYPES_CACHE_TTL
     ) {
-      return cachedData.data;
+      return cachedTypes;
     }
     // An expired copy is better than no filter: it serves when the worker
     // fails, and while a failure is remembered (one request a minute at
     // most, not one per pass).
-    stale = cachedData?.data ?? null;
+    stale = cachedTypes;
     if (Date.now() - eventTypesFailedAt < EVENT_TYPES_RETRY_MS) return stale;
     const res = await fetch(`${DATA_BASE}/event_types.json`, {
       signal: AbortSignal.timeout(EVENT_TYPES_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = (await res.json()) as EventTypesData;
+    const data = asEventTypes(await res.json());
+    if (!data) throw new Error("Not an event types file");
     await chrome.storage.local.set({
       [EVENT_TYPES_CACHE_KEY]: { data, timestamp: Date.now() },
     });

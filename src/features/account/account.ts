@@ -37,6 +37,13 @@ import {
   type IntraLoginResult,
 } from "./intra-login.ts";
 import { confirmSignInDisclosure } from "./signin-disclosure.ts";
+import {
+  SETTINGS_OWNER_KEY,
+  holdsAnotherAccount,
+  rememberOwner,
+  settleOwner,
+} from "./account-switch.ts";
+import { pageIsAnotherStudents } from "../../core/intra/intrapy.ts";
 
 const PRIVATE_SETTINGS = "/api/v1/private/settings";
 
@@ -497,6 +504,7 @@ export type CloudFailure =
   | "conflict"
   | "daily-limit"
   | "kv-busy"
+  | "other-account"
   | "rejected";
 export type PushResult = "ok" | CloudFailure;
 
@@ -510,8 +518,11 @@ export type PushResult = "ok" | CloudFailure;
 export const PUSH_FAILURE_KEY = "CLOUD_PUSH_FAILURE";
 
 export interface PushFailure {
-  /** "auth" is left to CLOUD_AUTH_FAILED and its sign-in prompt. */
-  reason: Exclude<CloudFailure, "auth">;
+  /**
+   * "auth" is left to CLOUD_AUTH_FAILED and its sign-in prompt, and
+   * "other-account" to the question of account-switch.ts.
+   */
+  reason: Exclude<CloudFailure, "auth" | "other-account">;
   /**
    * The worker's own words (e.g. "Invalid settings payload"). For a
    * too_large answer, its key and limit instead ("CUSTOM_CSS > 64 KB", "Ko"
@@ -536,7 +547,7 @@ async function recordPushFailure(
   reason: CloudFailure,
   res: WorkerResult,
 ): Promise<void> {
-  if (reason === "auth") return;
+  if (reason === "auth" || reason === "other-account") return;
   const { key, max } = (res.json ?? {}) as { key?: unknown; max?: unknown };
   const failure: PushFailure = {
     reason,
@@ -611,6 +622,10 @@ export function describeCloudFailure(
       return workerErrorText({ error: "kv_busy" })!;
     case "auth":
       return t("Your session expired: sign in again.");
+    case "other-account":
+      return t(
+        "This browser holds another account's settings: open your Intra profile and choose what to do with them first.",
+      );
     case "network":
       return t(
         "The Cuter Intra server ({host}) did not answer. Your settings are kept on this browser.",
@@ -682,6 +697,7 @@ export function pushSettings(options: PushOptions = {}): Promise<PushResult> {
 async function pushEverything(force: boolean): Promise<PushResult> {
   const auth = await cloudCredentials();
   if (!auth) return "auth";
+  if (await holdsAnotherAccount(auth.login)) return "other-account";
 
   let settings = await localSyncSettings();
 
@@ -753,6 +769,7 @@ export function pushPartial(settings: Record<string, unknown>): Promise<PushResu
   return oneAtATime(async () => {
     const auth = await cloudCredentials();
     if (!auth) return "auth";
+    if (await holdsAnotherAccount(auth.login)) return "other-account";
     const baseRev = await knownRev();
     let res = await workerFetch(PRIVATE_SETTINGS, {
       method: "POST",
@@ -871,6 +888,10 @@ export async function syncToCloud(): Promise<boolean> {
   if ((await chrome.storage.local.get(RESTORE_PENDING_KEY))[RESTORE_PENDING_KEY]) {
     return false;
   }
+  // Another student's Intra session on this browser: what they do here is not
+  // this account's (account-switch.ts tells them).
+  const login = await getCloudLogin();
+  if (login && pageIsAnotherStudents(login)) return false;
   // After a conflict every full push is refused the same way until the user
   // pulls or pushes anyway; after the daily limit, until 00:00 UTC (the
   // failure is not read back after that). Asking again on every friend
@@ -1055,6 +1076,9 @@ export function hasCloudData(settings: Partial<BetterIntraConfig>): boolean {
  * @returns A promise that resolves to true on success.
  */
 export async function logoutCloud(): Promise<boolean> {
+  // The settings stay: the next account to sign in here must know they are
+  // not its own (account-switch.ts).
+  await rememberOwner(await getCloudLogin());
   const auth = await cloudCredentials();
   if (auth) {
     const res = await workerFetch(PRIVATE_SETTINGS, { method: "DELETE", auth });
@@ -1067,6 +1091,8 @@ export async function logoutCloud(): Promise<boolean> {
     "CLOUD_TOKEN",
     "CLOUD_LOGIN",
     "CLOUD_AUTH_FAILED",
+    // the next student to sign in here has not read the notice
+    "SIGNIN_DISCLOSURE_ACCEPTED",
     LAST_SESSIONS_KEY,
     PUSH_FAILURE_KEY,
     REV_KEY,
@@ -1093,12 +1119,14 @@ export async function wipeAllCloudData(): Promise<boolean> {
     timeoutMs: 20_000,
   });
   if (response.ok) {
+    await rememberOwner(auth.login);
     // The worker revoked every calendar link: forget ours too, or the
     // panel keeps showing (and the next push re-uploads) a dead one.
     await chrome.storage.local.remove([
       "CLOUD_TOKEN",
       "CLOUD_LOGIN",
       "CLOUD_AUTH_FAILED",
+      "SIGNIN_DISCLOSURE_ACCEPTED",
       LAST_SESSIONS_KEY,
       PUSH_FAILURE_KEY,
       REV_KEY,
@@ -1153,17 +1181,35 @@ const RESTORE_PENDING_KEY = "PENDING_SETTINGS_RESTORE";
  * was even read, so a push could overwrite the backup under the dialog.
  */
 export async function maybePromptRestore(): Promise<void> {
-  const pending = (await chrome.storage.local.get(
-    RESTORE_PENDING_KEY,
-  )) as Record<string, unknown>;
-  if (!pending[RESTORE_PENDING_KEY]) return;
-
+  // Signed out, there is nothing to ask nor to note: no storage read on every
+  // page (the login comes from the settings snapshot). A flag left without a
+  // session is set again by the next sign-in.
   const login = await getCloudLogin();
-  const token = await getConfig("CLOUD_TOKEN");
-  if (!login || !token) {
+  if (!login) return;
+  const stored = (await chrome.storage.local.get([
+    RESTORE_PENDING_KEY,
+    SETTINGS_OWNER_KEY,
+  ])) as Record<string, unknown>;
+  if (!stored[RESTORE_PENDING_KEY]) {
+    // An account signed in before this was kept: noted now, so that the next
+    // sign-in can tell whether it is the same one.
+    if (!stored[SETTINGS_OWNER_KEY]) await rememberOwner(login);
+    return;
+  }
+
+  if (!(await getConfig("CLOUD_TOKEN"))) {
     await chrome.storage.local.remove(RESTORE_PENDING_KEY);
     return;
   }
+
+  // First whose settings these are. Before the read: a push waits for the
+  // pending flag, so an unanswered question publishes nothing.
+  const owner = await settleOwner(login);
+  if (owner === "unanswered") return;
+  // Another tab answered while this one waited, and went on to the restore
+  // question: asking it here too would only show a dialog that does nothing.
+  const pending = (await chrome.storage.local.get(RESTORE_PENDING_KEY)) as Record<string, unknown>;
+  if (!pending[RESTORE_PENDING_KEY]) return;
 
   // No answer from the server: asked again on the next page.
   const cloud = await fetchPrivateSettings();
@@ -1183,13 +1229,18 @@ export async function maybePromptRestore(): Promise<void> {
   if (!hasCloudData(settings)) {
     if (rev !== null) await rememberRev(rev, true, settings as Settings);
     await chrome.storage.local.remove(RESTORE_PENDING_KEY);
+    // the page still shows what was just cleared
+    if (owner === "cleared") window.location.reload();
     return;
   }
-  const restore = await showConfirmDialog({
-    message: t("Cloud backup found. Restore your settings?"),
-    confirmLabel: t("Restore"),
-    cancelLabel: t("Cancel"),
-  });
+  // "Start from yours" has answered this one already.
+  const restore =
+    owner === "cleared" ||
+    (await showConfirmDialog({
+      message: t("Cloud backup of {login} found. Restore your settings?", { login }),
+      confirmLabel: t("Restore"),
+      cancelLabel: t("Cancel"),
+    }));
   // The sign-in reloads every profile tab and each one asks. Once a tab has
   // answered, the others' dialogs are stale: a late Cancel there set the
   // revision to 0 after a Restore (a false conflict on the next push), and a
@@ -1199,7 +1250,8 @@ export async function maybePromptRestore(): Promise<void> {
   await chrome.storage.local.remove(RESTORE_PENDING_KEY);
   if (restore) {
     // a pull like the Pull button's: what this browser held is kept first
-    await takeFromCloud(settings as Settings, rev, CLOUD_SYNC_KEYS, true);
+    // (not after a clear: "Undo last pull" would have nothing to bring back)
+    await takeFromCloud(settings as Settings, rev, CLOUD_SYNC_KEYS, owner !== "cleared");
     window.location.reload();
   } else {
     await chrome.storage.local.set({ [REV_KEY]: 0 });
